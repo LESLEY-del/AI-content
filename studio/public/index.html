@@ -1,9 +1,8 @@
 
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-  <meta charset="UTF-8">
+  <meta charset="utf-8">
 
   <meta name="viewport"
     content="width=device-width, initial-scale=1">
@@ -14,10 +13,9 @@
 
   <title>Trish Creative Studio</title>
 
-  <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/style.css?v=2">
 
-  <script defer src="/app.js?v=3"></script>
+  <script defer src="/app.js?v=movie-v2"></script>
 </head>
 
 <body>
@@ -33,7 +31,9 @@
 
     <span class="pill">PRIVATE STUDIO</span>
 
-    <button id="logout" hidden>Sign out</button>
+    <button id="logout" hidden>
+      Sign out
+    </button>
   </header>
 
   <main>
@@ -45,37 +45,34 @@
       </div>
 
       <h1>
-        Make something<br>
+        Make something
+        <br>
         extraordinary<span>.</span>
       </h1>
 
       <p>
         Your private AI workspace for images,
-        cartoons and video.
+        cartoons, videos and movies.
       </p>
 
       <form id="login">
 
         <label>
           Email
-
           <input
             name="email"
             type="email"
-            placeholder="Enter your email"
-            autocomplete="username"
-            required>
+            required
+            autocomplete="username">
         </label>
 
         <label>
           Password
-
           <input
             name="password"
             type="password"
-            placeholder="Enter your password"
-            autocomplete="current-password"
-            required>
+            required
+            autocomplete="current-password">
         </label>
 
         <button type="submit" class="primary">
@@ -105,6 +102,10 @@
           Imagine it. Create it. Keep it yours.
         </p>
 
+        <div class="creator-logo">
+          ✦ YOUNG TEE (TRISH)
+        </div>
+
       </div>
 
       <div class="modes" id="modes">
@@ -127,6 +128,12 @@
           <small>Text to motion</small>
         </button>
 
+        <button data-kind="movie">
+          <b>✦</b>
+          <strong>Movie Maker</strong>
+          <small>Scenes, voices and logo</small>
+        </button>
+
       </div>
 
       <div class="workspace">
@@ -147,7 +154,6 @@
 
             <label>
               Project name (optional)
-
               <input
                 name="title"
                 maxlength="100"
@@ -161,19 +167,72 @@
                 name="prompt"
                 required
                 maxlength="1500"
-                rows="5"
-                placeholder="A cinematic sunset over a futuristic African city...">
-              </textarea>
+                rows="6"
+                placeholder="Describe your creation..."></textarea>
             </label>
 
-            <button
-              type="submit"
-              id="generateBtn"
-              class="primary">
+            <label id="clipSatire" class="check" hidden>
 
+              <input
+                type="checkbox"
+                name="satire"
+                checked>
+
+              Fictional satire label
+
+            </label>
+
+            <button id="generateBtn" class="primary">
               ✦ Generate
-
             </button>
+
+          </form>
+
+          <form id="movieForm" hidden>
+
+            <label>
+              Movie title
+
+              <input
+                name="title"
+                maxlength="100"
+                value="Young Tee movie">
+            </label>
+
+            <p>
+              Choose 1–4 saved images or AI video clips.
+              Images remain still and short clips loop
+              to fill each scene. Add synthetic voices
+              to create a longer movie.
+            </p>
+
+            <div id="sceneRows"></div>
+
+            <button type="button" id="addScene">
+              + Add scene
+            </button>
+
+            <label class="check">
+              <input type="checkbox" name="music">
+              Add a quiet synthesized background tone
+            </label>
+
+            <label class="check">
+              <input
+                type="checkbox"
+                name="satire"
+                checked>
+              Fictional satire label
+            </label>
+
+            <button class="primary" id="movieBtn">
+              ✦ Render movie
+            </button>
+
+            <small>
+              5–60 seconds • MP4 • Gold
+              YOUNG TEE (TRISH) watermark
+            </small>
 
           </form>
 
@@ -204,14 +263,15 @@
 
     </section>
 
-    <p id="notice" role="status" aria-live="polite"></p>
+    <p id="notice"
+       role="status"
+       aria-live="polite"></p>
 
   </main>
 
   <footer>
-    TRISH CREATIVE STUDIO · Your work. Your rules.
+    TRISH CREATIVE STUDIO · YOUNG TEE (TRISH)
   </footer>
 
 </body>
-
 </html>
