@@ -10,13 +10,16 @@ let savedProjects = [];
 
 const loginButton = $('login').querySelector('button');
 
+// Status message
+
 function notice(message) {
   $('notice').textContent = message;
 }
 
-// API CONNECTION
+// API connection
 
 async function api(action, body, retry = true) {
+
   const response = await fetch(
     '/api/studio?action=' + action,
     {
@@ -31,6 +34,7 @@ async function api(action, body, retry = true) {
       method: body === undefined ? 'GET' : 'POST',
 
       headers: {
+
         'Content-Type': 'application/json',
 
         ...(session
@@ -43,18 +47,22 @@ async function api(action, body, retry = true) {
 
       ...(body === undefined
         ? {}
-        : { body: JSON.stringify(body) })
+        : {
+            body: JSON.stringify(body)
+          })
     }
   );
 
   let result;
 
   try {
+
     result = await response.json();
+
   } catch {
+
     throw new Error(
-      'Server returned an invalid response. HTTP ' +
-      response.status
+      'Invalid response. HTTP ' + response.status
     );
   }
 
@@ -64,7 +72,9 @@ async function api(action, body, retry = true) {
     retry &&
     action !== 'refresh'
   ) {
+
     try {
+
       session = await api(
         'refresh',
         {
@@ -73,18 +83,20 @@ async function api(action, body, retry = true) {
         false
       );
 
-      return api(action, body, false);
-
     } catch {
+
       signOut();
 
       throw new Error(
         'Session expired. Please sign in again.'
       );
     }
+
+    return api(action, body, false);
   }
 
   if (!response.ok) {
+
     throw new Error(
       result.error ||
       'Server error: ' + response.status
@@ -94,24 +106,30 @@ async function api(action, body, retry = true) {
   return result;
 }
 
-// SIGN OUT
+// Sign out
 
 function signOut() {
+
   session = null;
 
   $('studio').hidden = true;
+
   $('auth').hidden = false;
+
   $('logout').hidden = true;
 
   $('projects').replaceChildren();
-  $('sceneRows').replaceChildren();
 
   savedProjects = [];
+
+  $('sceneRows').replaceChildren();
+
+  $('generate').reset();
 
   signingIn = false;
 
   loginButton.disabled = false;
-  loginButton.removeAttribute('disabled');
+
   loginButton.textContent = 'Sign in →';
 
   notice('Signed out.');
@@ -119,9 +137,16 @@ function signOut() {
 
 $('logout').onclick = signOut;
 
-// GENERATION MODES
+// Generation mode
 
 function mode() {
+
+  if ($('referenceOptions')) {
+
+    $('referenceOptions').hidden =
+      kind !== 'video';
+  }
+
   const available =
     kind === 'movie'
       ? config.movie
@@ -129,34 +154,35 @@ function mode() {
         ? config.video
         : config.image;
 
-  $('engine').textContent = available
-    ? 'Cloud engine configured.'
-    : 'Engine not configured: ' +
-      (
-        kind === 'video'
-          ? 'Add HF_TOKEN to this Vercel Production deployment.'
-          : 'Check Cloudflare variables.'
-      );
+  $('engine').textContent =
+    available
+      ? 'Cloud engine configured.'
+      : 'Engine not configured. Check Vercel variables.';
 
   $('modeTitle').textContent =
+
     kind === 'movie'
       ? 'Create a longer movie'
+
       : kind === 'cartoon'
         ? 'Create cartoon artwork'
+
         : kind === 'video'
           ? 'Generate an AI video clip'
+
           : 'Generate an image';
 
-  $('generate').hidden = kind === 'movie';
+  $('generate').hidden =
+    kind === 'movie';
 
-  $('clipSatire').hidden = kind !== 'video';
+  $('clipSatire').hidden =
+    kind !== 'video';
 
-  $('movieForm').hidden = kind !== 'movie';
-
-  // Only disable while actively processing.
-  // Missing configuration produces an error message.
+  $('movieForm').hidden =
+    kind !== 'movie';
 
   $('generateBtn').disabled = busy;
+
   $('movieBtn').disabled = busy;
 
   if (
@@ -167,6 +193,7 @@ function mode() {
   }
 
   for (const button of $('modes').children) {
+
     button.classList.toggle(
       'selected',
       button.dataset.kind === kind
@@ -175,6 +202,7 @@ function mode() {
 }
 
 $('modes').onclick = event => {
+
   const button = event.target.closest('button');
 
   if (!button || busy) return;
@@ -184,15 +212,20 @@ $('modes').onclick = event => {
   mode();
 };
 
-// LOGIN
+// Keep sign in accessible
 
 loginButton.disabled = false;
+
 loginButton.removeAttribute('disabled');
 
 loginButton.style.pointerEvents = 'auto';
+
 loginButton.style.cursor = 'pointer';
 
+// Login
+
 $('login').onsubmit = async event => {
+
   event.preventDefault();
 
   if (signingIn) return;
@@ -203,11 +236,11 @@ $('login').onsubmit = async event => {
     new FormData(form)
   );
 
-  credentials.email = String(
-    credentials.email || ''
-  ).trim();
+  credentials.email =
+    String(credentials.email || '').trim();
 
   if (!credentials.email || !credentials.password) {
+
     $('setup').textContent =
       'Please enter your email and password.';
 
@@ -215,7 +248,9 @@ $('login').onsubmit = async event => {
   }
 
   signingIn = true;
+
   loginButton.disabled = true;
+
   loginButton.textContent = 'Signing in...';
 
   $('setup').textContent =
@@ -224,12 +259,14 @@ $('login').onsubmit = async event => {
   notice('');
 
   try {
+
     const result = await api(
       'login',
       credentials
     );
 
     if (!result.access_token) {
+
       throw new Error(
         'Login failed: no session was returned.'
       );
@@ -240,20 +277,23 @@ $('login').onsubmit = async event => {
     form.reset();
 
     $('auth').hidden = true;
+
     $('studio').hidden = false;
+
     $('logout').hidden = false;
 
     $('setup').textContent = '';
 
     notice('Signed in successfully.');
 
-    await checkConfiguration();
-
     mode();
 
     try {
+
       await list();
+
     } catch (error) {
+
       notice(
         'Signed in, but projects could not load: ' +
         error.message
@@ -261,6 +301,7 @@ $('login').onsubmit = async event => {
     }
 
   } catch (error) {
+
     session = null;
 
     const message =
@@ -274,6 +315,7 @@ $('login').onsubmit = async event => {
     notice('Login error: ' + message);
 
   } finally {
+
     signingIn = false;
 
     loginButton.disabled = false;
@@ -283,19 +325,92 @@ $('login').onsubmit = async event => {
     loginButton.textContent = 'Sign in →';
 
     loginButton.style.pointerEvents = 'auto';
+
     loginButton.style.cursor = 'pointer';
   }
 };
 
-// GENERATE IMAGE, CARTOON OR VIDEO
+// Compress reference photos before uploading
+
+async function encodeReference(file) {
+
+  if (
+    ![
+      'image/jpeg',
+      'image/png',
+      'image/webp'
+    ].includes(file.type) ||
+    file.size > 15000000
+  ) {
+
+    throw new Error(
+      'Choose a JPEG, PNG or WebP image under 15 MB.'
+    );
+  }
+
+  const img = await createImageBitmap(file);
+
+  try {
+
+    const scale = Math.min(
+      1,
+      704 / Math.max(img.width, img.height)
+    );
+
+    const canvas = document.createElement('canvas');
+
+    canvas.width = Math.max(
+      1,
+      Math.round(img.width * scale)
+    );
+
+    canvas.height = Math.max(
+      1,
+      Math.round(img.height * scale)
+    );
+
+    const ctx = canvas.getContext('2d');
+
+    ctx.fillStyle = '#ffffff';
+
+    ctx.fillRect(
+      0,
+      0,
+      canvas.width,
+      canvas.height
+    );
+
+    ctx.drawImage(
+      img,
+      0,
+      0,
+      canvas.width,
+      canvas.height
+    );
+
+    return canvas.toDataURL(
+      'image/jpeg',
+      0.85
+    );
+
+  } finally {
+
+    img.close();
+  }
+}
+
+// Generate images, cartoons and videos
 
 $('generate').onsubmit = async event => {
+
   event.preventDefault();
 
   if (busy) return;
 
   if (!session) {
+
     notice('Please sign in first.');
+
     return;
   }
 
@@ -305,10 +420,14 @@ $('generate').onsubmit = async event => {
       : config.image;
 
   if (!available) {
+
     notice(
-      kind === 'video'
-        ? 'Video engine missing. Add HF_TOKEN to Production in Vercel, then redeploy and refresh.'
-        : 'Cloudflare configuration is missing.'
+      'Engine is missing configuration. ' +
+      (
+        kind === 'video'
+          ? 'Check HF_TOKEN in Vercel.'
+          : 'Check Cloudflare variables.'
+      )
     );
 
     return;
@@ -321,7 +440,9 @@ $('generate').onsubmit = async event => {
   );
 
   if (!String(data.prompt || '').trim()) {
+
     notice('Please enter a description.');
+
     return;
   }
 
@@ -329,16 +450,40 @@ $('generate').onsubmit = async event => {
 
   mode();
 
-  $('generateBtn').textContent = 'Generating...';
+  $('generateBtn').textContent =
+    'Generating...';
 
   notice(
-    'Generating your creation in the cloud. Keep this page open.'
+    'Generating your creation in the cloud. Please wait.'
   );
 
   try {
+
+    const referenceFile =
+      $('referenceFile')?.files[0];
+
+    const reference =
+      kind === 'video' && referenceFile
+        ? await encodeReference(referenceFile)
+        : undefined;
+
+    if (
+      kind === 'video' &&
+      reference &&
+      !config.reference
+    ) {
+
+      throw new Error(
+        'Reference animation requires Hugging Face integration.'
+      );
+    }
+
+    delete data.referenceFile;
+
     await api('generate', {
       ...data,
-      kind
+      kind,
+      reference
     });
 
     notice(
@@ -348,11 +493,13 @@ $('generate').onsubmit = async event => {
     await list();
 
   } catch (error) {
+
     notice(
       'Generation error: ' + error.message
     );
 
   } finally {
+
     busy = false;
 
     $('generateBtn').textContent =
@@ -362,9 +509,10 @@ $('generate').onsubmit = async event => {
   }
 };
 
-// SAVED PROJECTS
+// Load saved projects
 
 async function list() {
+
   const items = await api('list');
 
   savedProjects = items;
@@ -386,10 +534,11 @@ async function list() {
   $('projects').replaceChildren();
 
   if (items.length === 0) {
+
     const empty = document.createElement('p');
 
     empty.textContent =
-      'No creations yet. Generate your first image, cartoon or video.';
+      'No creations yet. Generate your first image or video.';
 
     $('projects').append(empty);
 
@@ -397,6 +546,7 @@ async function list() {
   }
 
   for (const project of items) {
+
     const card = document.createElement('article');
 
     card.className = 'project';
@@ -414,8 +564,7 @@ async function list() {
         Number(project.bytes || 0) / 1000000
       ).toFixed(2) +
       ' MB · ' +
-      new Date(project.created_at)
-        .toLocaleDateString();
+      new Date(project.created_at).toLocaleDateString();
 
     const actions = document.createElement('div');
 
@@ -428,9 +577,11 @@ async function list() {
     ];
 
     for (const [action, label] of availableActions) {
+
       const button = document.createElement('button');
 
       button.type = 'button';
+
       button.textContent = label;
 
       if (action === 'delete') {
@@ -438,10 +589,11 @@ async function list() {
       }
 
       button.onclick = async () => {
+
         if (
           action === 'delete' &&
           !confirm(
-            'Permanently delete this online copy? Make sure you downloaded it first.'
+            'Permanently delete this online copy? Make sure you have downloaded it first.'
           )
         ) {
           return;
@@ -450,21 +602,31 @@ async function list() {
         button.disabled = true;
 
         try {
+
           const result = await api(
             action,
-            { id: project.id }
+            {
+              id: project.id
+            }
           );
 
           if (action === 'delete') {
+
             await list();
 
-            notice('Project deleted successfully.');
+            notice(
+              'Project deleted successfully.'
+            );
 
           } else if (action === 'download') {
-            const link = document.createElement('a');
+
+            const link =
+              document.createElement('a');
 
             link.href = result.url;
+
             link.rel = 'noreferrer';
+
             link.download = '';
 
             document.body.append(link);
@@ -474,11 +636,14 @@ async function list() {
             link.remove();
 
             notice(
-              'Download requested. Check your Downloads or Files app before deleting.'
+              'Download requested. Check your Files or Downloads app.'
             );
 
           } else {
-            card.querySelector('img,video')?.remove();
+
+            card
+              .querySelector('img,video')
+              ?.remove();
 
             const media = document.createElement(
               project.kind === 'video'
@@ -489,11 +654,15 @@ async function list() {
             media.src = result.url;
 
             if (project.kind === 'video') {
+
               media.controls = true;
+
               media.playsInline = true;
 
             } else {
+
               media.alt = project.title;
+
               media.loading = 'lazy';
             }
 
@@ -501,11 +670,13 @@ async function list() {
           }
 
         } catch (error) {
+
           notice(
             'Project error: ' + error.message
           );
 
         } finally {
+
           button.disabled = false;
         }
       };
@@ -513,30 +684,38 @@ async function list() {
       actions.append(button);
     }
 
-    card.append(title, details, actions);
+    card.append(
+      title,
+      details,
+      actions
+    );
 
     $('projects').append(card);
   }
 }
 
-// MOVIE SCENE SELECTOR
+// Refresh Movie Maker source selections
 
 function refreshSceneChoices() {
-  for (
-    const select of $('sceneRows')
-      .querySelectorAll('select[data-project]')
-  ) {
+
+  const selects = $('sceneRows').querySelectorAll(
+    'select[data-project]'
+  );
+
+  for (const select of selects) {
+
     const old = select.value;
 
     select.replaceChildren(
       new Option('Choose a saved scene', '')
     );
 
-    for (const project of savedProjects) {
+    for (const p of savedProjects) {
+
       select.add(
         new Option(
-          project.title + ' (' + project.kind + ')',
-          project.id
+          p.title + ' (' + p.kind + ')',
+          p.id
         )
       );
     }
@@ -545,9 +724,14 @@ function refreshSceneChoices() {
   }
 }
 
+// Add Movie Maker scene
+
 function addScene() {
-  if ($('sceneRows').children.length >= 4) {
-    notice('Maximum of four scenes per movie.');
+
+  if ($('sceneRows').children.length >= 8) {
+
+    notice('Maximum of 8 scenes.');
+
     return;
   }
 
@@ -556,15 +740,18 @@ function addScene() {
   row.className = 'scene';
 
   row.innerHTML = `
-    <legend>Movie scene</legend>
+    <legend>Scene</legend>
 
     <label>
       Saved image or video
-      <select data-project required></select>
+
+      <select data-project required>
+      </select>
     </label>
 
     <label>
-      Scene duration
+      Duration
+
       <select data-seconds>
         <option value="5">5 seconds</option>
         <option value="10" selected>10 seconds</option>
@@ -573,22 +760,35 @@ function addScene() {
     </label>
 
     <label>
-      Character dialogue (optional)
+      Character dialogue
+
       <textarea
         data-dialogue
         maxlength="180"
         rows="3"
-        placeholder="Write what the character says">
-      </textarea>
+        placeholder="Write what the character says..."
+      ></textarea>
     </label>
 
     <label>
-      AI voice
+      Character voice
+
       <select data-speaker>
         <option value="angus">Angus</option>
         <option value="orion">Orion</option>
         <option value="asteria">Asteria</option>
         <option value="luna">Luna</option>
+      </select>
+    </label>
+
+    <label>
+      Sound effect
+
+      <select data-effect>
+        <option value="">None</option>
+        <option value="bang">Table bang</option>
+        <option value="pen">Pen drop</option>
+        <option value="laugh">Comic chuckle effect</option>
       </select>
     </label>
 
@@ -607,56 +807,72 @@ function addScene() {
 
 $('addScene').onclick = addScene;
 
-// RENDER LONGER MOVIE
+// Render Movie Maker production
 
 $('movieForm').onsubmit = async event => {
+
   event.preventDefault();
 
   if (busy) return;
 
   if (!session) {
+
     notice('Please sign in first.');
+
     return;
   }
 
   if (!config.movie) {
-    notice('Cloudflare movie configuration is missing.');
+
+    notice('Cloudflare is not configured.');
+
     return;
   }
 
   const form = event.target;
 
-  const scenes = [
-    ...$('sceneRows').children
-  ].map(row => ({
-    id: row.querySelector('[data-project]').value,
+  const scenes = [...$('sceneRows').children].map(
+    row => ({
 
-    seconds: Number(
-      row.querySelector('[data-seconds]').value
-    ),
+      id: row.querySelector(
+        '[data-project]'
+      ).value,
 
-    dialogue:
-      row.querySelector('[data-dialogue]').value.trim(),
+      seconds: Number(
+        row.querySelector('[data-seconds]').value
+      ),
 
-    speaker:
-      row.querySelector('[data-speaker]').value
-  }));
+      dialogue: row.querySelector(
+        '[data-dialogue]'
+      ).value,
 
-  if (
-    !scenes.length ||
-    scenes.some(scene => !scene.id)
-  ) {
+      speaker: row.querySelector(
+        '[data-speaker]'
+      ).value,
+
+      effect: row.querySelector(
+        '[data-effect]'
+      ).value
+    })
+  );
+
+  if (!scenes.length || scenes.some(s => !s.id)) {
+
     notice('Choose at least one saved scene.');
+
     return;
   }
 
-  if (
-    scenes.some(
-      scene => scene.dialogue.length > scene.seconds * 13
-    )
-  ) {
+  const duration = scenes.reduce(
+    (sum, scene) => sum + scene.seconds,
+    0
+  );
+
+  if (duration > 60) {
+
     notice(
-      'Some dialogue is too long. Shorten it or increase the scene duration.'
+      'Your movie is ' + duration +
+      ' seconds. Maximum is 60 seconds.'
     );
 
     return;
@@ -669,29 +885,39 @@ $('movieForm').onsubmit = async event => {
   $('movieBtn').textContent = 'Rendering movie...';
 
   notice(
-    'Creating voices and rendering your watermarked MP4 in the cloud. Keep the page open.'
+    'Creating voices, captions, sound effects and rendering your movie. Keep this page open.'
   );
 
   try {
+
     await api('movie', {
+
       title: form.elements.title.value,
+
       scenes,
+
       music: form.elements.music.checked,
+
+      subtitles:
+        form.elements.subtitles?.checked !== false,
+
       satire: form.elements.satire.checked
     });
 
     await list();
 
     notice(
-      'Movie saved to your private library. Download it before deleting.'
+      'Movie saved to your private library. Download before deleting.'
     );
 
   } catch (error) {
+
     notice(
       'Movie error: ' + error.message
     );
 
   } finally {
+
     busy = false;
 
     $('movieBtn').textContent = '✦ Render movie';
@@ -700,10 +926,12 @@ $('movieForm').onsubmit = async event => {
   }
 };
 
-// CHECK SERVER CONFIGURATION
+// Check server configuration
 
 async function checkConfiguration() {
+
   try {
+
     config = await api('config');
 
     if (session) {
@@ -711,23 +939,34 @@ async function checkConfiguration() {
     }
 
     if (!signingIn && !session) {
-      $('setup').textContent = config.configured
-        ? 'Sign in with your registered email and password.'
-        : 'Server configuration is missing. You can attempt to sign in to see the error.';
+
+      $('setup').textContent =
+        config.configured
+
+          ? 'Sign in with your registered email and password.'
+
+          : 'Server configuration is missing. You can attempt to sign in to see the error.';
     }
 
   } catch (error) {
+
     if (!signingIn && !session) {
+
       $('setup').textContent =
-        'Configuration error: ' + error.message;
+        'Configuration error: ' +
+        error.message;
     }
 
   } finally {
+
     if (!signingIn) {
+
       loginButton.disabled = false;
+
       loginButton.removeAttribute('disabled');
 
       loginButton.style.pointerEvents = 'auto';
+
       loginButton.style.cursor = 'pointer';
     }
   }
