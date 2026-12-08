@@ -15,7 +15,7 @@
 
   <meta name="theme-color" content="#10101b">
 
-  <title>Trish Creative Studio V3</title>
+  <title>Trish Creative Studio V4</title>
 
   <link rel="stylesheet" href="/style.css">
 
@@ -23,9 +23,13 @@
 
   <script defer src="/usage.js?v=1"></script>
 
+  <script defer src="/director.js?v=1"></script>
+
 </head>
 
 <body>
+
+  <!-- HEADER -->
 
   <header>
 
@@ -34,25 +38,18 @@
       ✦
 
       <span>
-
         TRISH
-
         <small>CREATIVE STUDIO</small>
-
       </span>
 
     </a>
 
     <span class="pill">
-
-      PRIVATE STUDIO
-
+      PRIVATE STUDIO · V4
     </span>
 
     <button id="logout" hidden>
-
       Sign out
-
     </button>
 
   </header>
@@ -64,30 +61,23 @@
     <section id="auth" class="auth">
 
       <div class="eyebrow">
-
         YOUR IMAGINATION, UNLOCKED
-
       </div>
 
       <h1>
-
         Make something<br>
-
         extraordinary<span>.</span>
-
       </h1>
 
       <p>
-
-        Your private AI workspace for images,
-        cartoons and video.
-
+        Your private AI filmmaking workspace.
+        Create images, cartoons, cinematic videos
+        and movies with character voices.
       </p>
 
       <form id="login">
 
         <label>
-
           Email
 
           <input
@@ -100,7 +90,6 @@
         </label>
 
         <label>
-
           Password
 
           <input
@@ -113,9 +102,7 @@
         </label>
 
         <button type="submit" class="primary">
-
           Sign in →
-
         </button>
 
       </form>
@@ -132,23 +119,17 @@
       <div class="hero">
 
         <div class="eyebrow">
-
-          THE CREATOR'S WORKSPACE · V3
-
+          DIRECTOR'S WORKSPACE · V4
         </div>
 
         <h1>
-
-          Bring your ideas
-
+          Bring your stories
           <span>to life.</span>
-
         </h1>
 
         <p>
-
-          Imagine it. Create it. Keep it yours.
-
+          Imagine it. Direct it. Create it.
+          Keep it yours.
         </p>
 
       </div>
@@ -168,7 +149,7 @@
 
           <strong>AI Image</strong>
 
-          <small>Text to artwork</small>
+          <small>Text to realistic artwork</small>
 
         </button>
 
@@ -194,7 +175,7 @@
 
           <strong>AI Video</strong>
 
-          <small>Text or photo to motion</small>
+          <small>Cinematic reference animation</small>
 
         </button>
 
@@ -207,39 +188,39 @@
 
           <strong>Movie Maker</strong>
 
-          <small>Voices, captions and scenes</small>
+          <small>Scripts, voices and scenes</small>
 
         </button>
 
       </div>
 
 
-      <!-- USAGE TRACKER -->
-      <!-- Automatically added by usage.js -->
+      <!-- CHARACTER MANAGER -->
+      <!-- Automatically inserted by director.js -->
 
+
+      <!-- USAGE TRACKER -->
+      <!-- Automatically inserted by usage.js -->
+
+
+      <!-- MAIN WORKSPACE -->
 
       <div class="workspace">
-
-        <!-- GENERATOR -->
 
         <section class="panel">
 
           <div class="eyebrow">
-
             01 / CREATE
-
           </div>
 
           <h2 id="modeTitle">
-
             Generate an image
-
           </h2>
 
           <p id="engine"></p>
 
 
-          <!-- IMAGE, CARTOON AND VIDEO -->
+          <!-- IMAGE, CARTOON AND VIDEO GENERATOR -->
 
           <form id="generate">
 
@@ -257,26 +238,27 @@
 
             <label>
 
-              Describe your idea
+              Describe your scene
 
               <textarea
                 name="prompt"
                 required
                 maxlength="1500"
                 rows="6"
-                placeholder="Describe the characters, facial expressions, camera movements and scene..."
+                placeholder="Describe the characters, actions, facial expressions and camera movements..."
               ></textarea>
 
             </label>
 
 
-            <!-- REFERENCE IMAGE UPLOAD -->
+            <!-- REFERENCE PHOTO OPTIONS -->
 
             <div id="referenceOptions" hidden>
 
               <label>
 
-                Reference photo (optional)
+                Complete scene reference photo
+                (optional)
 
                 <input
                   type="file"
@@ -288,10 +270,19 @@
 
               <small>
 
-                Upload a reference image to animate.
-                JPEG, PNG and WebP files are accepted.
-                Your photo is processed by Hugging Face.
-                Use only images you are allowed to share.
+                For a scene containing multiple characters,
+                upload one image showing all characters
+                in their intended positions.
+
+                For individual character close-ups,
+                use the Character Manager above.
+
+                The video model accepts one starting
+                image per clip.
+
+                Reference photos are processed by
+                Hugging Face. Only upload images
+                you are allowed to share.
 
               </small>
 
@@ -302,15 +293,11 @@
                 <select name="seconds">
 
                   <option value="5">
-
                     5 seconds — Standard
-
                   </option>
 
                   <option value="8">
-
                     8 seconds — More GPU time
-
                   </option>
 
                 </select>
@@ -338,6 +325,9 @@
 
             </label>
 
+
+            <!-- GENERATE BUTTON -->
+
             <button
               class="primary"
               id="generateBtn"
@@ -351,7 +341,7 @@
           </form>
 
 
-          <!-- MOVIE MAKER V3 -->
+          <!-- MOVIE MAKER -->
 
           <form id="movieForm" hidden>
 
@@ -369,24 +359,31 @@
 
             <p>
 
+              Use the Director's Workspace to
+              create scenes from your written script,
+              or add individual scenes manually.
+
               Choose up to 8 saved images or video clips.
 
-              Assign a separate scene to each speaker.
-
-              Add character voices, dialogue captions
-              and sound effects.
-
-              Maximum movie duration: 60 seconds.
+              Assign different synthetic voices
+              to your characters.
 
             </p>
 
             <small>
 
-              Images remain still. Short video clips
-              repeat to fill the selected scene duration.
-              Synthetic dialogue is not lip-synchronized.
+              Maximum total duration: 60 seconds.
+
+              Short clips repeat to fill the selected
+              scene duration. Images remain still.
+
+              Character voices are not yet
+              lip-synchronized.
 
             </small>
+
+
+            <!-- EDITABLE MOVIE SCENES -->
 
             <div id="sceneRows"></div>
 
@@ -400,7 +397,7 @@
             </button>
 
 
-            <!-- SUBTITLE OPTION -->
+            <!-- SUBTITLES -->
 
             <label class="check">
 
@@ -415,7 +412,7 @@
             </label>
 
 
-            <!-- BACKGROUND SOUND -->
+            <!-- BACKGROUND AUDIO -->
 
             <label class="check">
 
@@ -424,12 +421,12 @@
                 name="music"
               >
 
-              Add a quiet synthesized background tone
+              Add background audio tone
 
             </label>
 
 
-            <!-- FICTIONAL SATIRE -->
+            <!-- FICTIONAL SATIRE LABEL -->
 
             <label class="check">
 
@@ -444,13 +441,15 @@
             </label>
 
 
+            <!-- RENDER MOVIE BUTTON -->
+
             <button
               class="primary"
               id="movieBtn"
               type="submit"
             >
 
-              ✦ Render movie
+              ✦ Render cinematic movie
 
             </button>
 
@@ -458,13 +457,13 @@
 
               Up to 60 seconds · MP4
 
-              · Gold YOUNG TEE (TRISH) watermark
-
               · Character voices
 
               · Dialogue captions
 
               · Sound effects
+
+              · Gold YOUNG TEE (TRISH) watermark
 
             </small>
 
@@ -472,8 +471,12 @@
 
           <small>
 
-            Cloud generation is subject to
-            provider availability and free-tier quotas.
+            Cloud generation depends on provider
+            availability and free-tier quotas.
+
+            Cinematic settings guide the AI model
+            but cannot guarantee exact character
+            resemblance or realistic motion.
 
           </small>
 
@@ -485,20 +488,14 @@
         <section class="panel">
 
           <div class="eyebrow">
-
             02 / LIBRARY
-
           </div>
 
-          <h2>
-
-            My creations
-
-          </h2>
+          <h2>My creations</h2>
 
           <p id="stats">
 
-            Your projects will appear here.
+            Your saved projects will appear here.
 
           </p>
 
@@ -511,7 +508,7 @@
     </section>
 
 
-    <!-- STATUS MESSAGES -->
+    <!-- STATUS AND ERROR MESSAGES -->
 
     <p
       id="notice"
@@ -522,9 +519,13 @@
   </main>
 
 
+  <!-- FOOTER -->
+
   <footer>
 
-    TRISH CREATIVE STUDIO V3 · Your work. Your rules.
+    TRISH CREATIVE STUDIO V4 · YOUNG TEE (TRISH)
+
+    · Your work. Your rules.
 
   </footer>
 
