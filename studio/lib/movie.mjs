@@ -8,21 +8,124 @@ import {
 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 
 const run = promisify(execFile);
 
-const font = fileURLToPath(
-  new URL(
-    '../assets/DejaVuSans-Bold.ttf',
-    import.meta.url
-  )
-);
-
 const fail = (status, message) =>
   Object.assign(new Error(message), { status });
+
+// BUILT-IN FONT - NO DOWNLOAD NEEDED
+
+const glyphs = {
+  A: [14,17,17,31,17,17,17],
+  C: [14,17,16,16,16,17,14],
+  E: [31,16,16,30,16,16,31],
+  F: [31,16,16,30,16,16,16],
+  G: [14,17,16,23,17,17,14],
+  H: [17,17,17,31,17,17,17],
+  I: [31,4,4,4,4,4,31],
+  L: [16,16,16,16,16,16,31],
+  N: [17,25,21,19,17,17,17],
+  O: [14,17,17,17,17,17,14],
+  P: [30,17,17,30,16,16,16],
+  R: [30,17,17,30,20,18,17],
+  S: [15,16,16,14,1,1,30],
+  T: [31,4,4,4,4,4,4],
+  U: [17,17,17,17,17,17,14],
+  Y: [17,17,10,4,4,4,4],
+  '(': [2,4,8,8,8,4,2],
+  ')': [8,4,2,2,2,4,8],
+  ' ': [0,0,0,0,0,0,0]
+};
+
+// CREATE PERMANENT WATERMARK
+
+function watermark(satire) {
+  const w = 704;
+  const h = 512;
+
+  const pixels = Buffer.alloc(w * h * 3);
+
+  for (
+    let i = 0;
+    i < pixels.length;
+    i += 3
+  ) {
+    pixels[i + 1] = 255;
+  }
+
+  function rect(x, y, width, height, rgb) {
+    for (let yy = y; yy < y + height; yy++) {
+      for (let xx = x; xx < x + width; xx++) {
+
+        const i = (yy * w + xx) * 3;
+
+        pixels[i] = rgb[0];
+        pixels[i + 1] = rgb[1];
+        pixels[i + 2] = rgb[2];
+      }
+    }
+  }
+
+  function label(text, x, y, scale, color) {
+    rect(
+      x - 5,
+      y - 5,
+      text.length * 6 * scale + 10,
+      7 * scale + 10,
+      [12, 12, 12]
+    );
+
+    for (let i = 0; i < text.length; i++) {
+      const glyph =
+        glyphs[text[i]] || glyphs[' '];
+
+      for (let row = 0; row < 7; row++) {
+        for (let col = 0; col < 5; col++) {
+
+          if (glyph[row] & (1 << (4 - col))) {
+            rect(
+              x + i * 6 * scale + col * scale,
+              y + row * scale,
+              scale,
+              scale,
+              color
+            );
+          }
+        }
+      }
+    }
+  }
+
+  const brand = 'YOUNG TEE (TRISH)';
+
+  label(
+    brand,
+    w - brand.length * 18 - 14,
+    14,
+    3,
+    [255, 215, 0]
+  );
+
+  if (satire) {
+    label(
+      'FICTIONAL POLITICAL SATIRE',
+      14,
+      h - 28,
+      2,
+      [255, 255, 255]
+    );
+  }
+
+  return Buffer.concat([
+    Buffer.from('P6\n704 512\n255\n'),
+    pixels
+  ]);
+}
+
+// FFMPEG VIDEO ENGINE
 
 async function ffmpeg(args) {
   const bin =
@@ -50,6 +153,7 @@ async function ffmpeg(args) {
         maxBuffer: 1024 * 1024
       }
     );
+
   } catch (error) {
     console.error(
       'Movie render failed',
@@ -63,9 +167,14 @@ async function ffmpeg(args) {
   }
 }
 
+// MOVIE RENDERING
+
 export async function renderMovie(
   scenes,
-  { music = false, satire = false } = {}
+  {
+    music = false,
+    satire = false
+  } = {}
 ) {
   const dir = await mkdtemp(
     join(tmpdir(), 'trish-')
@@ -74,17 +183,38 @@ export async function renderMovie(
   try {
     const files = [];
 
+    const mark = join(
+      dir,
+      'watermark.ppm'
+    );
+
+    await writeFile(
+      mark,
+      watermark(satire)
+    );
+
     for (let i = 0; i < scenes.length; i++) {
+
       const s = scenes[i];
+
+      const isImage =
+        s.mime.startsWith('image/');
 
       const input = join(
         dir,
         'source' + i +
-        (s.mime.startsWith('image/') ? '.jpg' : '.mp4')
+        (isImage ? '.jpg' : '.mp4')
       );
 
-      const audio = join(dir, 'voice' + i + '.mp3');
-      const out = join(dir, 'scene' + i + '.mp4');
+      const audio = join(
+        dir,
+        'voice' + i + '.mp3'
+      );
+
+      const out = join(
+        dir,
+        'scene' + i + '.mp4'
+      );
 
       await writeFile(input, s.data);
 
@@ -92,7 +222,7 @@ export async function renderMovie(
         await writeFile(audio, s.audio);
       }
 
-      const args = s.mime.startsWith('image/')
+      const args = isImage
         ? [
             '-loop', '1',
             '-framerate', '24',
@@ -103,8 +233,11 @@ export async function renderMovie(
             '-i', input
           ];
 
+      // AI VOICE
+
       if (s.audio) {
         args.push('-i', audio);
+
       } else {
         args.push(
           '-f', 'lavfi',
@@ -113,10 +246,13 @@ export async function renderMovie(
         );
       }
 
+      // OPTIONAL BACKGROUND SOUND
+
       if (music) {
         args.push(
           '-f', 'lavfi',
-          '-i', 'sine=frequency=220:sample_rate=44100'
+          '-i',
+          'sine=frequency=220:sample_rate=44100'
         );
       }
 
@@ -125,26 +261,18 @@ export async function renderMovie(
         'pad=704:512:(ow-iw)/2:(oh-ih)/2,' +
         'setsar=1,fps=24';
 
-      const logo =
-        'drawtext=fontfile=' + font +
-        ":text='YOUNG TEE (TRISH)'" +
-        ':fontsize=22' +
-        ':fontcolor=gold' +
-        ':box=1' +
-        ':boxcolor=black@0.65' +
-        ':boxborderw=6' +
-        ':x=w-tw-14:y=14';
+      // ADD PERMANENT LOGO
 
-      const label = satire
-        ? ',drawtext=fontfile=' + font +
-          ":text='FICTIONAL POLITICAL SATIRE'" +
-          ':fontsize=16:fontcolor=white' +
-          ':box=1:boxcolor=black@0.7' +
-          ':boxborderw=4:x=12:y=h-th-12'
-        : '';
+      args.push('-i', mark);
+
+      const index = music ? 3 : 2;
 
       const graph =
-        '[0:v]' + base + ',' + logo + label + '[v];' +
+        '[0:v]' + base + '[base];' +
+        '[' + index + ':v]' +
+        'format=rgba,' +
+        'colorkey=0x00ff00:0.15:0.0[logo];' +
+        '[base][logo]overlay=0:0[v];' +
         '[1:a]aresample=44100,' +
         'aformat=channel_layouts=stereo,apad[a]' +
         (
@@ -154,40 +282,69 @@ export async function renderMovie(
             : ''
         );
 
+      // RENDER SCENE
+
       await ffmpeg([
         ...args,
+
         '-filter_complex', graph,
+
         '-map', '[v]',
+
         '-map', music ? '[mix]' : '[a]',
+
         '-t', String(s.seconds),
+
         '-c:v', 'libx264',
+
         '-preset', 'ultrafast',
+
         '-crf', '26',
+
         '-pix_fmt', 'yuv420p',
+
         '-c:a', 'aac',
+
         '-b:a', '96k',
+
         '-movflags', '+faststart',
+
         out
       ]);
 
       files.push(out);
     }
 
-    const manifest = join(dir, 'list.txt');
+    // MERGE ALL SCENES
+
+    const manifest = join(
+      dir,
+      'list.txt'
+    );
 
     await writeFile(
       manifest,
-      files.map(file => "file '" + file + "'").join('\n')
+      files.map(
+        file => "file '" + file + "'"
+      ).join('\n')
     );
 
-    const out = join(dir, 'movie.mp4');
+    const out = join(
+      dir,
+      'movie.mp4'
+    );
 
     await ffmpeg([
       '-f', 'concat',
+
       '-safe', '0',
+
       '-i', manifest,
+
       '-c', 'copy',
+
       '-movflags', '+faststart',
+
       out
     ]);
 
@@ -203,6 +360,9 @@ export async function renderMovie(
     return result;
 
   } finally {
+
+    // DELETE TEMPORARY SERVER FILES
+
     await rm(dir, {
       recursive: true,
       force: true
