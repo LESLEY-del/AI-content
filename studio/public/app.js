@@ -21,7 +21,7 @@ async function api(action, body, retry = true) {
       cache: 'no-store',
 
       signal: AbortSignal.timeout(
-        action === 'generate' ? 120000 : 20000
+        action === 'generate' ? 295000 : 20000
       ),
 
       method: body === undefined ? 'GET' : 'POST',
