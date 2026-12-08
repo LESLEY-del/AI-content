@@ -1,4 +1,5 @@
 
+import { renderMovie } from '../lib/movie.mjs';
 import { randomUUID } from 'node:crypto';
 
 const env = process.env;
@@ -6,12 +7,12 @@ const env = process.env;
 const fail = (status, message) =>
   Object.assign(new Error(message), { status });
 
-const json = (res, status, value) => {
+function json(res, status, value) {
   res.statusCode = status;
   res.setHeader('Content-Type', 'application/json');
   res.setHeader('Cache-Control', 'no-store');
   res.end(JSON.stringify(value));
-};
+}
 
 async function request(url, options = {}) {
   const r = await fetch(url, {
@@ -31,13 +32,13 @@ async function request(url, options = {}) {
   return r;
 }
 
-// HUGGING FACE VIDEO ENGINE
+// HUGGING FACE VIDEO GENERATION
 
 const HF_ORIGIN =
   'https://lightricks-ltx-video-distilled.hf.space';
 
-async function hfVideo(prompt) {
-  const signal = AbortSignal.timeout(230000);
+async function hfVideo(prompt, seconds = 5) {
+  const signal = AbortSignal.timeout(180000);
 
   const headers = {
     Authorization: 'Bearer ' + env.HF_TOKEN,
@@ -77,7 +78,7 @@ async function hfVideo(prompt) {
           512,
           704,
           'text-to-video',
-          2,
+          seconds,
           9,
           42,
           true,
@@ -170,7 +171,7 @@ async function hfVideo(prompt) {
   return data;
 }
 
-// MAIN STUDIO API
+// MAIN API
 
 export default async function handler(req, res) {
   try {
@@ -182,6 +183,8 @@ export default async function handler(req, res) {
       'http://localhost'
     ).searchParams.get('action');
 
+    // CONFIGURATION
+
     if (action === 'config') {
       return json(res, 200, {
         configured: !!(
@@ -192,7 +195,15 @@ export default async function handler(req, res) {
         ),
         video: !!(
           env.HF_TOKEN || env.VIDEO_ENDPOINT
-        )
+        ),
+        movie: !!(
+          env.CF_ACCOUNT_ID && env.CF_AI_TOKEN
+        ),
+        version: 'movie-v2',
+        missingVideo:
+          env.HF_TOKEN || env.VIDEO_ENDPOINT
+            ? []
+            : ['HF_TOKEN']
       });
     }
 
@@ -292,7 +303,7 @@ export default async function handler(req, res) {
       });
     }
 
-    // VERIFY PRIVATE USER
+    // VERIFY USER
 
     const token = req.headers.authorization;
 
@@ -322,15 +333,16 @@ export default async function handler(req, res) {
     const storage = base + '/storage/v1';
     const own = 'user_id=eq.' + user.id;
 
-    const getProjects = async () =>
-      await (
+    async function getProjects() {
+      return await (
         await request(
           table + '?' + own + '&order=created_at.desc',
           { headers: h }
         )
       ).json();
+    }
 
-    const signed = async (p, download = false) => {
+    async function signed(p, download = false) {
       const d = await (
         await request(
           storage + '/object/sign/studio/' + p.path,
@@ -359,9 +371,9 @@ export default async function handler(req, res) {
               )
             : ''
         );
-    };
+    }
 
-    // PROJECT LIBRARY
+    // LIST PROJECTS
 
     if (action === 'list' && req.method === 'GET') {
       return json(res, 200, await getProjects());
@@ -415,101 +427,11 @@ export default async function handler(req, res) {
       return json(res, 200, { deleted: true });
     }
 
-    // GENERATE MEDIA
+    // SAVE TO PRIVATE STORAGE
 
-    if (action === 'generate' && req.method === 'POST') {
-      const kind = body.kind;
-      const prompt = String(body.prompt || '').trim();
-
-      if (
-        !['image', 'cartoon', 'video'].includes(kind) ||
-        !prompt ||
-        prompt.length > 1500
-      ) {
-        throw fail(
-          400,
-          'Choose a mode and enter 1–1500 characters.'
-        );
-      }
-
-      let data;
-      let mime;
-
-      if (kind === 'video') {
-
-        // HUGGING FACE VIDEO
-
-        if (env.HF_TOKEN) {
-          data = await hfVideo(prompt);
-          mime = 'video/mp4';
-        } else {
-
-          // OPTIONAL CUSTOM VIDEO PROVIDER
-
-          if (!env.VIDEO_ENDPOINT) {
-            throw fail(503, 'Video engine is not connected.');
-          }
-
-          const r = await request(env.VIDEO_ENDPOINT, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              Authorization: 'Bearer ' + (env.VIDEO_TOKEN || '')
-            },
-            body: JSON.stringify({ prompt })
-          });
-
-          mime = r.headers
-            .get('content-type')?.split(';')[0];
-
-          if (!['video/mp4', 'video/webm'].includes(mime)) {
-            throw fail(502, 'Video engine did not return a video.');
-          }
-
-          data = Buffer.from(await r.arrayBuffer());
-        }
-
-      } else {
-
-        // CLOUDFLARE IMAGE AND CARTOON GENERATION
-
-        if (!env.CF_ACCOUNT_ID || !env.CF_AI_TOKEN) {
-          throw fail(503, 'Image engine is not connected.');
-        }
-
-        const r = await request(
-          'https://api.cloudflare.com/client/v4/accounts/' +
-          env.CF_ACCOUNT_ID +
-          '/ai/run/@cf/black-forest-labs/flux-1-schnell',
-          {
-            method: 'POST',
-            headers: {
-              Authorization: 'Bearer ' + env.CF_AI_TOKEN,
-              'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-              prompt: kind === 'cartoon'
-                ? 'Original colorful animated cartoon illustration, expressive characters, clean shapes, ' + prompt
-                : prompt,
-              steps: 4
-            })
-          }
-        );
-
-        const j = await r.json();
-
-        if (!j.result?.image) {
-          throw fail(502, 'Image engine returned no image.');
-        }
-
-        data = Buffer.from(j.result.image, 'base64');
-        mime = 'image/jpeg';
-      }
-
-      // SAVE GENERATED MEDIA
-
+    async function save(data, mime, kind, prompt, title) {
       if (!data.length || data.length > 25000000) {
-        throw fail(413, 'Generated file exceeds the 25 MB studio limit.');
+        throw fail(413, 'Generated file exceeds 25 MB.');
       }
 
       const id = randomUUID();
@@ -535,7 +457,7 @@ export default async function handler(req, res) {
         id,
         user_id: user.id,
         title: String(
-          body.title || prompt.slice(0, 60)
+          title || prompt.slice(0, 60)
         ).slice(0, 100),
         prompt,
         kind,
@@ -550,7 +472,7 @@ export default async function handler(req, res) {
           headers: h,
           body: JSON.stringify(p)
         });
-      } catch (e) {
+      } catch (error) {
         await request(storage + '/object/studio', {
           method: 'DELETE',
           headers: h,
@@ -559,18 +481,265 @@ export default async function handler(req, res) {
           })
         }).catch(() => {});
 
-        throw e;
+        throw error;
       }
 
       return json(res, 201, p);
     }
 
+    // LONGER MOVIE GENERATION
+
+    if (action === 'movie' && req.method === 'POST') {
+      if (!env.CF_ACCOUNT_ID || !env.CF_AI_TOKEN) {
+        throw fail(503, 'Cloudflare is not configured.');
+      }
+
+      if (
+        !Array.isArray(body.scenes) ||
+        body.scenes.length < 1 ||
+        body.scenes.length > 4
+      ) {
+        throw fail(400, 'Choose 1–4 scenes.');
+      }
+
+      const scenes = await Promise.all(
+        body.scenes.map(async s => {
+          if (!/^[0-9a-f-]{36}$/i.test(s.id || '')) {
+            throw fail(400, 'Choose a saved project.');
+          }
+
+          const seconds = Number(s.seconds);
+
+          if (![5, 10, 15].includes(seconds)) {
+            throw fail(400, 'Select 5, 10 or 15 seconds.');
+          }
+
+          const text = String(
+            s.dialogue || ''
+          ).trim();
+
+          if (
+            text.length > 180 ||
+            text.length > seconds * 13
+          ) {
+            throw fail(
+              400,
+              'Dialogue is too long for the selected scene duration.'
+            );
+          }
+
+          const p = (
+            await (
+              await request(
+                table + '?' + own + '&id=eq.' + s.id,
+                { headers: h }
+              )
+            ).json()
+          )[0];
+
+          if (!p) {
+            throw fail(404, 'Scene project not found.');
+          }
+
+          const source = await request(
+            storage + '/object/authenticated/studio/' + p.path,
+            { headers: h }
+          );
+
+          const data = Buffer.from(
+            await source.arrayBuffer()
+          );
+
+          let audio;
+
+          // SYNTHETIC AI VOICES
+
+          if (text) {
+            const voices = [
+              'angus',
+              'orion',
+              'asteria',
+              'luna'
+            ];
+
+            const speaker = voices.includes(s.speaker)
+              ? s.speaker
+              : 'angus';
+
+            const response = await request(
+              'https://api.cloudflare.com/client/v4/accounts/' +
+              env.CF_ACCOUNT_ID +
+              '/ai/run/@cf/deepgram/aura-1',
+              {
+                method: 'POST',
+                headers: {
+                  Authorization: 'Bearer ' + env.CF_AI_TOKEN,
+                  'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                  text,
+                  speaker,
+                  encoding: 'mp3'
+                })
+              }
+            );
+
+            if (
+              !response.headers
+                .get('content-type')
+                ?.includes('audio/')
+            ) {
+              throw fail(
+                502,
+                'Voice provider did not return audio.'
+              );
+            }
+
+            audio = Buffer.from(
+              await response.arrayBuffer()
+            );
+          }
+
+          return {
+            data,
+            mime: p.mime,
+            seconds,
+            audio
+          };
+        })
+      );
+
+      const data = await renderMovie(scenes, {
+        music: !!body.music,
+        satire: !!body.satire
+      });
+
+      return await save(
+        data,
+        'video/mp4',
+        'video',
+        'Movie assembled from saved scenes',
+        body.title || 'Young Tee movie'
+      );
+    }
+
+    // GENERATE IMAGES, CARTOONS AND VIDEOS
+
+    if (action === 'generate' && req.method === 'POST') {
+      const kind = body.kind;
+      const prompt = String(body.prompt || '').trim();
+
+      if (
+        !['image', 'cartoon', 'video'].includes(kind) ||
+        !prompt ||
+        prompt.length > 1500
+      ) {
+        throw fail(
+          400,
+          'Choose a mode and enter 1–1500 characters.'
+        );
+      }
+
+      let data;
+      let mime;
+
+      if (kind === 'video') {
+        if (env.HF_TOKEN) {
+          const clip = await hfVideo(prompt);
+
+          data = await renderMovie(
+            [
+              {
+                data: clip,
+                mime: 'video/mp4',
+                seconds: 5
+              }
+            ],
+            {
+              satire: !!body.satire
+            }
+          );
+
+          mime = 'video/mp4';
+
+        } else {
+          if (!env.VIDEO_ENDPOINT) {
+            throw fail(
+              503,
+              'Video engine not connected. Add HF_TOKEN to Vercel Production.'
+            );
+          }
+
+          const r = await request(env.VIDEO_ENDPOINT, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization:
+                'Bearer ' + (env.VIDEO_TOKEN || '')
+            },
+            body: JSON.stringify({ prompt })
+          });
+
+          mime = r.headers
+            .get('content-type')?.split(';')[0];
+
+          if (!['video/mp4', 'video/webm'].includes(mime)) {
+            throw fail(502, 'Video engine did not return a video.');
+          }
+
+          data = Buffer.from(await r.arrayBuffer());
+        }
+
+      } else {
+        if (!env.CF_ACCOUNT_ID || !env.CF_AI_TOKEN) {
+          throw fail(503, 'Image engine is not connected.');
+        }
+
+        const r = await request(
+          'https://api.cloudflare.com/client/v4/accounts/' +
+          env.CF_ACCOUNT_ID +
+          '/ai/run/@cf/black-forest-labs/flux-1-schnell',
+          {
+            method: 'POST',
+            headers: {
+              Authorization: 'Bearer ' + env.CF_AI_TOKEN,
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              prompt: kind === 'cartoon'
+                ? 'Original colorful animated cartoon illustration, expressive characters, clean shapes, ' +
+                  prompt
+                : prompt,
+              steps: 4
+            })
+          }
+        );
+
+        const j = await r.json();
+
+        if (!j.result?.image) {
+          throw fail(502, 'Image engine returned no image.');
+        }
+
+        data = Buffer.from(j.result.image, 'base64');
+        mime = 'image/jpeg';
+      }
+
+      return await save(
+        data,
+        mime,
+        kind,
+        prompt,
+        body.title
+      );
+    }
+
     throw fail(404, 'Unknown action.');
 
-  } catch (e) {
-    return json(res, e.status || 500, {
-      error: e.status
-        ? e.message
+  } catch (error) {
+    return json(res, error.status || 500, {
+      error: error.status
+        ? error.message
         : 'Request failed or timed out. Check service availability.'
     });
   }
