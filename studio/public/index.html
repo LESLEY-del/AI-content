@@ -1,5 +1,217 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#10101b"><title>Trish Creative Studio</title><link rel="stylesheet" href="/style.css"><script defer src="/app.js"></script></head><body>
-<header><a class="brand" href="/">✦ <span>TRISH <small>CREATIVE STUDIO</small></span></a><span class="pill">PRIVATE STUDIO</span><button id="logout" hidden>Sign out</button></header>
-<main><section id="auth" class="auth"><div class="eyebrow">YOUR IMAGINATION, UNLOCKED</div><h1>Make something<br> extraordinary<span>.</span></h1><p>Your private AI workspace for images, cartoons and video.</p><form id="login"><label>Email<input name="email" type="email" required autocomplete="username"></label><label>Password<input name="password" type="password" required autocomplete="current-password"></label><button class="primary">Sign in →</button></form><p id="setup"></p></section>
-<section id="studio" hidden><div class="hero"><div class="eyebrow">THE CREATOR'S WORKSPACE</div><h1>Bring your ideas <span>to life.</span></h1><p>Imagine it. Create it. Keep it yours.</p></div><div class="modes" id="modes"><button data-kind="image" class="selected"><b>◈</b><strong>AI Image</strong><small>Text to artwork</small></button><button data-kind="cartoon"><b>✿</b><strong>Cartoon</strong><small>Illustrated characters</small></button><button data-kind="video"><b>▷</b><strong>AI Video</strong><small>Text to motion</small></button></div>
-<div class="workspace"><section class="panel"><div class="eyebrow">01 / CREATE</div><h2 id="modeTitle">Generate an image</h2><p id="engine"></p><form id="generate"><label>Project name (optional)<input name="title" maxlength="100" placeholder="My next masterpiece"></label><label>Describe your idea<textarea name="prompt" required maxlength="1500" rows="5" placeholder="A cinematic sunset over a futuristic African city..."></textarea></label><button class="primary" id="generateBtn">✦ Generate</button></form><small>Cloud processing is subject to provider availability and free quotas.</small></section><section class="panel"><div class="eyebrow">02 / LIBRARY</div><h2>My creations</h2><p id="stats">Your projects will appear here.</p><div id="projects"></div></section></div></section><p id="notice" role="status" aria-live="polite"></p></main><footer>TRISH CREATIVE STUDIO · Your work. Your rules.</footer></body></html>
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1">
+
+  <meta name="robots" content="noindex,nofollow">
+
+  <meta name="theme-color" content="#10101b">
+
+  <title>Trish Creative Studio</title>
+
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/style.css">
+
+  <script defer src="/app.js?v=2"></script>
+</head>
+
+<body>
+
+  <header>
+    <a class="brand" href="/">
+      ✦
+      <span>
+        TRISH
+        <small>CREATIVE STUDIO</small>
+      </span>
+    </a>
+
+    <span class="pill">PRIVATE STUDIO</span>
+
+    <button id="logout" hidden>Sign out</button>
+  </header>
+
+  <main>
+
+    <section id="auth" class="auth">
+
+      <div class="eyebrow">
+        YOUR IMAGINATION, UNLOCKED
+      </div>
+
+      <h1>
+        Make something<br>
+        extraordinary<span>.</span>
+      </h1>
+
+      <p>
+        Your private AI workspace for images,
+        cartoons and video.
+      </p>
+
+      <form id="login">
+
+        <label>
+          Email
+
+          <input
+            name="email"
+            type="email"
+            placeholder="Enter your email"
+            autocomplete="username"
+            required>
+        </label>
+
+        <label>
+          Password
+
+          <input
+            name="password"
+            type="password"
+            placeholder="Enter your password"
+            autocomplete="current-password"
+            required>
+        </label>
+
+        <button type="submit" class="primary">
+          Sign in →
+        </button>
+
+      </form>
+
+      <p id="setup"></p>
+
+    </section>
+
+    <section id="studio" hidden>
+
+      <div class="hero">
+
+        <div class="eyebrow">
+          THE CREATOR'S WORKSPACE
+        </div>
+
+        <h1>
+          Bring your ideas
+          <span>to life.</span>
+        </h1>
+
+        <p>
+          Imagine it. Create it. Keep it yours.
+        </p>
+
+      </div>
+
+      <div class="modes" id="modes">
+
+        <button data-kind="image" class="selected">
+          <b>◈</b>
+          <strong>AI Image</strong>
+          <small>Text to artwork</small>
+        </button>
+
+        <button data-kind="cartoon">
+          <b>✿</b>
+          <strong>Cartoon</strong>
+          <small>Illustrated characters</small>
+        </button>
+
+        <button data-kind="video">
+          <b>▷</b>
+          <strong>AI Video</strong>
+          <small>Text to motion</small>
+        </button>
+
+      </div>
+
+      <div class="workspace">
+
+        <section class="panel">
+
+          <div class="eyebrow">
+            01 / CREATE
+          </div>
+
+          <h2 id="modeTitle">
+            Generate an image
+          </h2>
+
+          <p id="engine"></p>
+
+          <form id="generate">
+
+            <label>
+              Project name (optional)
+
+              <input
+                name="title"
+                maxlength="100"
+                placeholder="My next masterpiece">
+            </label>
+
+            <label>
+              Describe your idea
+
+              <textarea
+                name="prompt"
+                required
+                maxlength="1500"
+                rows="5"
+                placeholder="A cinematic sunset over a futuristic African city...">
+              </textarea>
+            </label>
+
+            <button
+              type="submit"
+              id="generateBtn"
+              class="primary">
+
+              ✦ Generate
+
+            </button>
+
+          </form>
+
+          <small>
+            Cloud processing is subject to provider
+            availability and free quotas.
+          </small>
+
+        </section>
+
+        <section class="panel">
+
+          <div class="eyebrow">
+            02 / LIBRARY
+          </div>
+
+          <h2>My creations</h2>
+
+          <p id="stats">
+            Your projects will appear here.
+          </p>
+
+          <div id="projects"></div>
+
+        </section>
+
+      </div>
+
+    </section>
+
+    <p id="notice" role="status" aria-live="polite"></p>
+
+  </main>
+
+  <footer>
+    TRISH CREATIVE STUDIO · Your work. Your rules.
+  </footer>
+
+</body>
+
+</html>
