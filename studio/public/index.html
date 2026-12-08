@@ -6,18 +6,20 @@
 
   <meta charset="UTF-8">
 
-  <meta name="viewport"
-    content="width=device-width, initial-scale=1">
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  >
 
   <meta name="robots" content="noindex,nofollow">
 
   <meta name="theme-color" content="#10101b">
 
-  <title>Trish Creative Studio</title>
+  <title>Trish Creative Studio V3</title>
 
   <link rel="stylesheet" href="/style.css">
 
-  <script defer src="/app.js?v=movie-v2"></script>
+  <script defer src="/app.js?v=movie-v3"></script>
 
   <script defer src="/usage.js?v=1"></script>
 
@@ -28,17 +30,29 @@
   <header>
 
     <a class="brand" href="/">
+
       ✦
+
       <span>
+
         TRISH
+
         <small>CREATIVE STUDIO</small>
+
       </span>
+
     </a>
 
-    <span class="pill">PRIVATE STUDIO</span>
+    <span class="pill">
+
+      PRIVATE STUDIO
+
+    </span>
 
     <button id="logout" hidden>
+
       Sign out
+
     </button>
 
   </header>
@@ -50,22 +64,30 @@
     <section id="auth" class="auth">
 
       <div class="eyebrow">
+
         YOUR IMAGINATION, UNLOCKED
+
       </div>
 
       <h1>
+
         Make something<br>
+
         extraordinary<span>.</span>
+
       </h1>
 
       <p>
+
         Your private AI workspace for images,
         cartoons and video.
+
       </p>
 
       <form id="login">
 
         <label>
+
           Email
 
           <input
@@ -74,9 +96,11 @@
             required
             autocomplete="username"
           >
+
         </label>
 
         <label>
+
           Password
 
           <input
@@ -85,10 +109,13 @@
             required
             autocomplete="current-password"
           >
+
         </label>
 
         <button type="submit" class="primary">
+
           Sign in →
+
         </button>
 
       </form>
@@ -105,16 +132,23 @@
       <div class="hero">
 
         <div class="eyebrow">
-          THE CREATOR'S WORKSPACE
+
+          THE CREATOR'S WORKSPACE · V3
+
         </div>
 
         <h1>
+
           Bring your ideas
+
           <span>to life.</span>
+
         </h1>
 
         <p>
+
           Imagine it. Create it. Keep it yours.
+
         </p>
 
       </div>
@@ -124,7 +158,11 @@
 
       <div class="modes" id="modes">
 
-        <button data-kind="image" class="selected">
+        <button
+          data-kind="image"
+          class="selected"
+          type="button"
+        >
 
           <b>◈</b>
 
@@ -134,7 +172,10 @@
 
         </button>
 
-        <button data-kind="cartoon">
+        <button
+          data-kind="cartoon"
+          type="button"
+        >
 
           <b>✿</b>
 
@@ -144,23 +185,29 @@
 
         </button>
 
-        <button data-kind="video">
+        <button
+          data-kind="video"
+          type="button"
+        >
 
           <b>▷</b>
 
           <strong>AI Video</strong>
 
-          <small>Text to motion</small>
+          <small>Text or photo to motion</small>
 
         </button>
 
-        <button data-kind="movie">
+        <button
+          data-kind="movie"
+          type="button"
+        >
 
           <b>✦</b>
 
           <strong>Movie Maker</strong>
 
-          <small>Scenes, voices and logo</small>
+          <small>Voices, captions and scenes</small>
 
         </button>
 
@@ -168,27 +215,31 @@
 
 
       <!-- USAGE TRACKER -->
-      <!-- Automatically inserted by usage.js -->
+      <!-- Automatically added by usage.js -->
 
-
-      <!-- GENERATION WORKSPACE -->
 
       <div class="workspace">
+
+        <!-- GENERATOR -->
 
         <section class="panel">
 
           <div class="eyebrow">
+
             01 / CREATE
+
           </div>
 
           <h2 id="modeTitle">
+
             Generate an image
+
           </h2>
 
           <p id="engine"></p>
 
 
-          <!-- IMAGE, CARTOON AND VIDEO FORM -->
+          <!-- IMAGE, CARTOON AND VIDEO -->
 
           <form id="generate">
 
@@ -212,11 +263,64 @@
                 name="prompt"
                 required
                 maxlength="1500"
-                rows="5"
-                placeholder="A cinematic sunset over a futuristic African city..."
+                rows="6"
+                placeholder="Describe the characters, facial expressions, camera movements and scene..."
               ></textarea>
 
             </label>
+
+
+            <!-- REFERENCE IMAGE UPLOAD -->
+
+            <div id="referenceOptions" hidden>
+
+              <label>
+
+                Reference photo (optional)
+
+                <input
+                  type="file"
+                  id="referenceFile"
+                  accept="image/jpeg,image/png,image/webp"
+                >
+
+              </label>
+
+              <small>
+
+                Upload a reference image to animate.
+                JPEG, PNG and WebP files are accepted.
+                Your photo is processed by Hugging Face.
+                Use only images you are allowed to share.
+
+              </small>
+
+              <label>
+
+                AI video duration
+
+                <select name="seconds">
+
+                  <option value="5">
+
+                    5 seconds — Standard
+
+                  </option>
+
+                  <option value="8">
+
+                    8 seconds — More GPU time
+
+                  </option>
+
+                </select>
+
+              </label>
+
+            </div>
+
+
+            <!-- SATIRE LABEL -->
 
             <label
               id="clipSatire"
@@ -230,7 +334,7 @@
                 checked
               >
 
-              Fictional satire label
+              Fictional political satire label
 
             </label>
 
@@ -247,7 +351,7 @@
           </form>
 
 
-          <!-- MOVIE MAKER -->
+          <!-- MOVIE MAKER V3 -->
 
           <form id="movieForm" hidden>
 
@@ -264,11 +368,25 @@
             </label>
 
             <p>
-              Choose 1–4 saved images or AI video
-              clips. Images remain still; video
-              clips loop to fill the scene.
-              Each scene can have a synthetic voice.
+
+              Choose up to 8 saved images or video clips.
+
+              Assign a separate scene to each speaker.
+
+              Add character voices, dialogue captions
+              and sound effects.
+
+              Maximum movie duration: 60 seconds.
+
             </p>
+
+            <small>
+
+              Images remain still. Short video clips
+              repeat to fill the selected scene duration.
+              Synthetic dialogue is not lip-synchronized.
+
+            </small>
 
             <div id="sceneRows"></div>
 
@@ -281,6 +399,24 @@
 
             </button>
 
+
+            <!-- SUBTITLE OPTION -->
+
+            <label class="check">
+
+              <input
+                type="checkbox"
+                name="subtitles"
+                checked
+              >
+
+              Show dialogue captions
+
+            </label>
+
+
+            <!-- BACKGROUND SOUND -->
+
             <label class="check">
 
               <input
@@ -292,6 +428,9 @@
 
             </label>
 
+
+            <!-- FICTIONAL SATIRE -->
+
             <label class="check">
 
               <input
@@ -300,9 +439,10 @@
                 checked
               >
 
-              Fictional satire label
+              Fictional political satire label
 
             </label>
+
 
             <button
               class="primary"
@@ -316,17 +456,25 @@
 
             <small>
 
-              5–60 seconds •
-              Gold YOUNG TEE (TRISH) watermark •
-              MP4
+              Up to 60 seconds · MP4
+
+              · Gold YOUNG TEE (TRISH) watermark
+
+              · Character voices
+
+              · Dialogue captions
+
+              · Sound effects
 
             </small>
 
           </form>
 
           <small>
-            Cloud processing is subject to
-            provider availability and free quotas.
+
+            Cloud generation is subject to
+            provider availability and free-tier quotas.
+
           </small>
 
         </section>
@@ -337,13 +485,21 @@
         <section class="panel">
 
           <div class="eyebrow">
+
             02 / LIBRARY
+
           </div>
 
-          <h2>My creations</h2>
+          <h2>
+
+            My creations
+
+          </h2>
 
           <p id="stats">
+
             Your projects will appear here.
+
           </p>
 
           <div id="projects"></div>
@@ -355,7 +511,7 @@
     </section>
 
 
-    <!-- STATUS AND ERROR MESSAGES -->
+    <!-- STATUS MESSAGES -->
 
     <p
       id="notice"
@@ -366,11 +522,9 @@
   </main>
 
 
-  <!-- FOOTER -->
-
   <footer>
 
-    TRISH CREATIVE STUDIO · Your work. Your rules.
+    TRISH CREATIVE STUDIO V3 · Your work. Your rules.
 
   </footer>
 
