@@ -1,13 +1,11 @@
 
 {
-  "framework": null,
-  "buildCommand": "",
-  "outputDirectory": "public",
   "functions": {
     "api/studio.js": {
-      "maxDuration": 120
+      "maxDuration": 300
     }
   },
+  "outputDirectory": "public",
   "headers": [
     {
       "source": "/(.*)",
@@ -26,5 +24,7 @@
         }
       ]
     }
-  ]
+  ],
+  "framework": null,
+  "buildCommand": ""
 }
