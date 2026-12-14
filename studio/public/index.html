@@ -3,60 +3,46 @@
 <html lang="en">
 
 <head>
-
   <meta charset="UTF-8">
 
-  <meta
-    name="viewport"
-    content="width=device-width, initial-scale=1"
-  >
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1">
 
   <meta name="robots" content="noindex,nofollow">
 
   <meta name="theme-color" content="#10101b">
 
-  <title>Trish Creative Studio V4</title>
+  <title>Trish Creative Studio</title>
 
   <link rel="stylesheet" href="/style.css">
 
   <script defer src="/app.js?v=movie-v3"></script>
-
   <script defer src="/usage.js?v=1"></script>
-
   <script defer src="/director.js?v=1"></script>
-
+  <script defer src="/cinema.js?v=1"></script>
 </head>
 
 <body>
 
-  <!-- HEADER -->
-
   <header>
-
     <a class="brand" href="/">
-
       ✦
-
       <span>
         TRISH
         <small>CREATIVE STUDIO</small>
       </span>
-
     </a>
 
     <span class="pill">
-      PRIVATE STUDIO · V4
+      PRIVATE STUDIO
     </span>
 
     <button id="logout" hidden>
       Sign out
     </button>
-
   </header>
 
   <main>
-
-    <!-- LOGIN -->
 
     <section id="auth" class="auth">
 
@@ -70,38 +56,33 @@
       </h1>
 
       <p>
-        Your private AI filmmaking workspace.
-        Create images, cartoons, cinematic videos
-        and movies with character voices.
+        Your private AI workspace for images,
+        cartoons and video.
       </p>
 
       <form id="login">
 
         <label>
           Email
-
           <input
             name="email"
             type="email"
             required
-            autocomplete="username"
-          >
-
+            autocomplete="username">
         </label>
 
         <label>
           Password
-
           <input
             name="password"
             type="password"
             required
-            autocomplete="current-password"
-          >
-
+            autocomplete="current-password">
         </label>
 
-        <button type="submit" class="primary">
+        <button
+          type="submit"
+          class="primary">
           Sign in →
         </button>
 
@@ -111,99 +92,62 @@
 
     </section>
 
-
-    <!-- CREATIVE STUDIO -->
-
     <section id="studio" hidden>
 
       <div class="hero">
 
         <div class="eyebrow">
-          DIRECTOR'S WORKSPACE · V4
+          TRISH CREATIVE STUDIO — V5
         </div>
 
         <h1>
-          Bring your stories
+          Bring your ideas
           <span>to life.</span>
         </h1>
 
         <p>
-          Imagine it. Direct it. Create it.
-          Keep it yours.
+          Imagine it. Create it. Keep it yours.
         </p>
 
       </div>
-
-
-      <!-- GENERATION MODES -->
 
       <div class="modes" id="modes">
 
         <button
           data-kind="image"
-          class="selected"
-          type="button"
-        >
+          class="selected">
 
           <b>◈</b>
-
           <strong>AI Image</strong>
-
-          <small>Text to realistic artwork</small>
+          <small>Text to artwork</small>
 
         </button>
 
-        <button
-          data-kind="cartoon"
-          type="button"
-        >
+        <button data-kind="cartoon">
 
           <b>✿</b>
-
           <strong>Cartoon</strong>
-
           <small>Illustrated characters</small>
 
         </button>
 
-        <button
-          data-kind="video"
-          type="button"
-        >
+        <button data-kind="video">
 
           <b>▷</b>
-
           <strong>AI Video</strong>
-
-          <small>Cinematic reference animation</small>
+          <small>Bring characters to life</small>
 
         </button>
 
-        <button
-          data-kind="movie"
-          type="button"
-        >
+        <button data-kind="movie">
 
           <b>✦</b>
-
           <strong>Movie Maker</strong>
-
-          <small>Scripts, voices and scenes</small>
+          <small>Scenes, voices and logo</small>
 
         </button>
 
       </div>
-
-
-      <!-- CHARACTER MANAGER -->
-      <!-- Automatically inserted by director.js -->
-
-
-      <!-- USAGE TRACKER -->
-      <!-- Automatically inserted by usage.js -->
-
-
-      <!-- MAIN WORKSPACE -->
 
       <div class="workspace">
 
@@ -219,120 +163,85 @@
 
           <p id="engine"></p>
 
-
-          <!-- IMAGE, CARTOON AND VIDEO GENERATOR -->
-
           <form id="generate">
 
             <label>
-
               Project name (optional)
 
               <input
                 name="title"
                 maxlength="100"
-                placeholder="My next masterpiece"
-              >
-
+                placeholder="My next masterpiece">
             </label>
 
             <label>
-
-              Describe your scene
+              Describe your idea
 
               <textarea
                 name="prompt"
                 required
                 maxlength="1500"
-                rows="6"
-                placeholder="Describe the characters, actions, facial expressions and camera movements..."
-              ></textarea>
+                rows="5"
+                placeholder="Describe the characters, background, lighting, camera movement and action...">
+              </textarea>
 
             </label>
-
-
-            <!-- REFERENCE PHOTO OPTIONS -->
 
             <div id="referenceOptions" hidden>
 
               <label>
-
-                Complete scene reference photo
-                (optional)
+                Reference photo (optional)
 
                 <input
                   type="file"
                   id="referenceFile"
-                  accept="image/jpeg,image/png,image/webp"
-                >
+                  accept="image/jpeg,image/png,image/webp">
 
               </label>
 
               <small>
-
-                For a scene containing multiple characters,
-                upload one image showing all characters
-                in their intended positions.
-
-                For individual character close-ups,
-                use the Character Manager above.
-
-                The video model accepts one starting
-                image per clip.
-
-                Reference photos are processed by
-                Hugging Face. Only upload images
-                you are allowed to share.
-
+                For the best multi-character results,
+                upload a complete scene photo.
+                Reference images are sent to the
+                public Hugging Face Space.
+                Only upload images you may share.
               </small>
 
               <label>
-
-                AI video duration
+                AI clip length
 
                 <select name="seconds">
 
                   <option value="5">
-                    5 seconds — Standard
+                    5 seconds
                   </option>
 
                   <option value="8">
-                    8 seconds — More GPU time
+                    8 seconds — more GPU time
                   </option>
 
                 </select>
-
               </label>
 
             </div>
 
-
-            <!-- SATIRE LABEL -->
-
             <label
               id="clipSatire"
               class="check"
-              hidden
-            >
+              hidden>
 
               <input
                 type="checkbox"
                 name="satire"
-                checked
-              >
+                checked>
 
-              Fictional political satire label
+              Fictional satire label
 
             </label>
 
-
-            <!-- GENERATE BUTTON -->
-
             <button
               class="primary"
-              id="generateBtn"
-              type="submit"
-            >
+              id="generateBtn">
 
               ✦ Generate
 
@@ -340,150 +249,94 @@
 
           </form>
 
-
-          <!-- MOVIE MAKER -->
-
           <form id="movieForm" hidden>
 
             <label>
-
               Movie title
 
               <input
                 name="title"
                 maxlength="100"
-                value="Young Tee movie"
-              >
+                value="Young Tee movie">
 
             </label>
 
             <p>
+              Choose up to eight saved images
+              or AI video clips.
 
-              Use the Director's Workspace to
-              create scenes from your written script,
-              or add individual scenes manually.
+              Assign dialogue and a synthetic voice
+              to each scene.
 
-              Choose up to 8 saved images or video clips.
-
-              Assign different synthetic voices
-              to your characters.
-
-            </p>
-
-            <small>
+              Images remain still. Videos loop
+              when a scene needs more footage.
 
               Maximum total duration: 60 seconds.
-
-              Short clips repeat to fill the selected
-              scene duration. Images remain still.
-
-              Character voices are not yet
-              lip-synchronized.
-
-            </small>
-
-
-            <!-- EDITABLE MOVIE SCENES -->
+            </p>
 
             <div id="sceneRows"></div>
 
             <button
               type="button"
-              id="addScene"
-            >
+              id="addScene">
 
               + Add scene
 
             </button>
-
-
-            <!-- SUBTITLES -->
 
             <label class="check">
 
               <input
                 type="checkbox"
                 name="subtitles"
-                checked
-              >
+                checked>
 
               Show dialogue captions
 
             </label>
 
-
-            <!-- BACKGROUND AUDIO -->
-
             <label class="check">
 
               <input
                 type="checkbox"
-                name="music"
-              >
+                name="music">
 
-              Add background audio tone
+              Add quiet synthesized background tone
 
             </label>
-
-
-            <!-- FICTIONAL SATIRE LABEL -->
 
             <label class="check">
 
               <input
                 type="checkbox"
                 name="satire"
-                checked
-              >
+                checked>
 
-              Fictional political satire label
+              Fictional satire label
 
             </label>
 
-
-            <!-- RENDER MOVIE BUTTON -->
-
             <button
               class="primary"
-              id="movieBtn"
-              type="submit"
-            >
+              id="movieBtn">
 
-              ✦ Render cinematic movie
+              ✦ Render movie
 
             </button>
 
             <small>
-
-              Up to 60 seconds · MP4
-
-              · Character voices
-
-              · Dialogue captions
-
-              · Sound effects
-
-              · Gold YOUNG TEE (TRISH) watermark
-
+              5–60 seconds • MP4 • Voices • Subtitles
+              • Gold YOUNG TEE (TRISH) watermark
             </small>
 
           </form>
 
           <small>
-
-            Cloud generation depends on provider
-            availability and free-tier quotas.
-
-            Cinematic settings guide the AI model
-            but cannot guarantee exact character
-            resemblance or realistic motion.
-
+            Cloud processing is subject to
+            provider availability and free quotas.
           </small>
 
         </section>
-
-
-        <!-- PROJECT LIBRARY -->
 
         <section class="panel">
 
@@ -494,9 +347,7 @@
           <h2>My creations</h2>
 
           <p id="stats">
-
-            Your saved projects will appear here.
-
+            Your projects will appear here.
           </p>
 
           <div id="projects"></div>
@@ -507,26 +358,16 @@
 
     </section>
 
-
-    <!-- STATUS AND ERROR MESSAGES -->
-
     <p
       id="notice"
       role="status"
-      aria-live="polite"
-    ></p>
+      aria-live="polite">
+    </p>
 
   </main>
 
-
-  <!-- FOOTER -->
-
   <footer>
-
-    TRISH CREATIVE STUDIO V4 · YOUNG TEE (TRISH)
-
-    · Your work. Your rules.
-
+    TRISH CREATIVE STUDIO · Your work. Your rules.
   </footer>
 
 </body>
