@@ -14,66 +14,76 @@ import { promisify } from 'node:util';
 const run = promisify(execFile);
 
 const fail = (status, message) =>
-  Object.assign(new Error(message), { status });
-
-// Embedded bitmap font.
-// Does not require an installed system font.
+  Object.assign(
+    new Error(message),
+    { status }
+  );
 
 const glyphs = {
-  A: [14,17,17,31,17,17,17],
-  B: [30,17,17,30,17,17,30],
-  C: [14,17,16,16,16,17,14],
-  D: [30,17,17,17,17,17,30],
-  E: [31,16,16,30,16,16,31],
-  F: [31,16,16,30,16,16,16],
-  G: [14,17,16,23,17,17,14],
-  H: [17,17,17,31,17,17,17],
-  I: [31,4,4,4,4,4,31],
-  J: [7,2,2,2,18,18,12],
-  K: [17,18,20,24,20,18,17],
-  L: [16,16,16,16,16,16,31],
-  M: [17,27,21,21,17,17,17],
-  N: [17,25,21,19,17,17,17],
-  O: [14,17,17,17,17,17,14],
-  P: [30,17,17,30,16,16,16],
-  Q: [14,17,17,17,21,18,13],
-  R: [30,17,17,30,20,18,17],
-  S: [15,16,16,14,1,1,30],
-  T: [31,4,4,4,4,4,4],
-  U: [17,17,17,17,17,17,14],
-  V: [17,17,17,17,17,10,4],
-  W: [17,17,17,21,21,21,10],
-  X: [17,17,10,4,10,17,17],
-  Y: [17,17,10,4,4,4,4],
-  Z: [31,1,2,4,8,16,31],
-  '0': [14,17,19,21,25,17,14],
-  '1': [4,12,4,4,4,4,14],
-  '2': [14,17,1,2,4,8,31],
-  '3': [30,1,1,14,1,1,30],
-  '4': [2,6,10,18,31,2,2],
-  '5': [31,16,16,30,1,1,30],
-  '6': [14,16,16,30,17,17,14],
-  '7': [31,1,2,4,8,8,8],
-  '8': [14,17,17,14,17,17,14],
-  '9': [14,17,17,15,1,1,14],
-  '.': [0,0,0,0,0,12,12],
-  ',': [0,0,0,0,0,4,8],
-  '!': [4,4,4,4,4,0,4],
-  '?': [14,17,1,2,4,0,4],
-  "'": [4,4,8,0,0,0,0],
-  ':': [0,4,4,0,4,4,0],
-  '-': [0,0,0,31,0,0,0],
-  '(': [2,4,8,8,8,4,2],
-  ')': [8,4,2,2,2,4,8],
-  ' ': [0,0,0,0,0,0,0]
+  A:[14,17,17,31,17,17,17],
+  B:[30,17,17,30,17,17,30],
+  C:[14,17,16,16,16,17,14],
+  D:[30,17,17,17,17,17,30],
+  E:[31,16,16,30,16,16,31],
+  F:[31,16,16,30,16,16,16],
+  G:[14,17,16,23,17,17,14],
+  H:[17,17,17,31,17,17,17],
+  I:[31,4,4,4,4,4,31],
+  J:[7,2,2,2,18,18,12],
+  K:[17,18,20,24,20,18,17],
+  L:[16,16,16,16,16,16,31],
+  M:[17,27,21,21,17,17,17],
+  N:[17,25,21,19,17,17,17],
+  O:[14,17,17,17,17,17,14],
+  P:[30,17,17,30,16,16,16],
+  Q:[14,17,17,17,21,18,13],
+  R:[30,17,17,30,20,18,17],
+  S:[15,16,16,14,1,1,30],
+  T:[31,4,4,4,4,4,4],
+  U:[17,17,17,17,17,17,14],
+  V:[17,17,17,17,17,10,4],
+  W:[17,17,17,21,21,21,10],
+  X:[17,17,10,4,10,17,17],
+  Y:[17,17,10,4,4,4,4],
+  Z:[31,1,2,4,8,16,31],
+
+  '0':[14,17,19,21,25,17,14],
+  '1':[4,12,4,4,4,4,14],
+  '2':[14,17,1,2,4,8,31],
+  '3':[30,1,1,14,1,1,30],
+  '4':[2,6,10,18,31,2,2],
+  '5':[31,16,16,30,1,1,30],
+  '6':[14,16,16,30,17,17,14],
+  '7':[31,1,2,4,8,8,8],
+  '8':[14,17,17,14,17,17,14],
+  '9':[14,17,17,15,1,1,14],
+
+  '(':[2,4,8,8,8,4,2],
+  ')':[8,4,2,2,2,4,8],
+  '.':[0,0,0,0,0,12,12],
+  ',':[0,0,0,0,0,4,8],
+  '!':[4,4,4,4,4,0,4],
+  '?':[14,17,1,2,4,0,4],
+  "'":[4,4,8,0,0,0,0],
+  ':':[0,4,4,0,4,4,0],
+  '-':[0,0,0,31,0,0,0],
+  ' ':[0,0,0,0,0,0,0]
 };
 
-// Draw permanent logo and captions
+export function outputSize(ratio) {
+  const sizes = {
+    '16:9': [768,432],
+    '9:16': [432,768],
+    '1:1': [512,512],
+    original: [704,512]
+  };
 
-function watermark(satire, subtitle) {
+  return Object.hasOwn(sizes, ratio)
+    ? sizes[ratio]
+    : sizes.original;
+}
 
-  const w = 704;
-  const h = 512;
+function watermark(satire, subtitle, w, h) {
 
   const pixels = Buffer.alloc(w * h * 3);
 
@@ -84,12 +94,14 @@ function watermark(satire, subtitle) {
   function rect(x, y, width, height, rgb) {
 
     for (let yy = y; yy < y + height; yy++) {
-
       for (let xx = x; xx < x + width; xx++) {
 
-        if (xx < 0 || yy < 0 || xx >= w || yy >= h) {
-          continue;
-        }
+        if (
+          xx < 0 ||
+          yy < 0 ||
+          xx >= w ||
+          yy >= h
+        ) continue;
 
         const i = (yy * w + xx) * 3;
 
@@ -107,18 +119,19 @@ function watermark(satire, subtitle) {
       y - 5,
       text.length * 6 * scale + 10,
       7 * scale + 10,
-      [12, 12, 12]
+      [12,12,12]
     );
 
     for (let i = 0; i < text.length; i++) {
 
-      const glyph = glyphs[text[i]] || glyphs[' '];
+      const glyph =
+        glyphs[text[i]] || glyphs[' '];
 
       for (let row = 0; row < 7; row++) {
 
         for (let col = 0; col < 5; col++) {
 
-          if (glyph[row] & (1 << (4 - col))) {
+          if (glyph[row] & (1 << (4-col))) {
 
             rect(
               x + i * 6 * scale + col * scale,
@@ -133,19 +146,17 @@ function watermark(satire, subtitle) {
     }
   }
 
-  // Gold logo
-
   const brand = 'YOUNG TEE (TRISH)';
+
+  const brandScale = w < 500 ? 2 : 3;
 
   label(
     brand,
-    w - brand.length * 18 - 14,
+    w - brand.length * 6 * brandScale - 14,
     14,
-    3,
-    [255, 215, 0]
+    brandScale,
+    [255,215,0]
   );
-
-  // Permanent fictional satire label
 
   if (satire) {
 
@@ -154,11 +165,9 @@ function watermark(satire, subtitle) {
       14,
       h - 28,
       2,
-      [255, 255, 255]
+      [255,255,255]
     );
   }
-
-  // Scene dialogue captions
 
   if (subtitle) {
 
@@ -167,15 +176,27 @@ function watermark(satire, subtitle) {
       .replace(/[‘’]/g, "'")
       .replace(/[^A-Z0-9 .,!?'():-]/g, ' ');
 
+    const maxChars = Math.floor(
+      (w - 32) / 12
+    );
+
     const lines = [];
 
     let line = '';
 
-    for (const word of clean.match(/\S{1,52}/g) || []) {
+    const words =
+      clean.match(
+        new RegExp(
+          '\\S{1,' + maxChars + '}',
+          'g'
+        )
+      ) || [];
+
+    for (const word of words) {
 
       if (
         line &&
-        line.length + word.length + 1 > 52
+        line.length + word.length + 1 > maxChars
       ) {
         lines.push(line);
         line = '';
@@ -184,60 +205,57 @@ function watermark(satire, subtitle) {
       line += (line ? ' ' : '') + word;
     }
 
-    if (line) {
-      lines.push(line);
-    }
+    if (line) lines.push(line);
 
-    const start = h - 48 - lines.length * 24;
+    const start =
+      h - 48 - lines.length * 24;
 
-    lines.slice(0, 5).forEach((l, i) => {
+    lines.forEach((text, i) => {
 
       label(
-        l,
-        Math.round((w - l.length * 12) / 2),
+        text,
+        Math.round(
+          (w - text.length * 12) / 2
+        ),
         start + i * 24,
         2,
-        [255, 255, 255]
+        [255,255,255]
       );
     });
   }
 
   return Buffer.concat([
-    Buffer.from('P6\n704 512\n255\n'),
+    Buffer.from(
+      'P6\n' + w + ' ' + h + '\n255\n'
+    ),
     pixels
   ]);
 }
-
-// Generate original sound effects locally.
-// No additional API or paid sound library.
 
 function soundEffect(kind) {
 
   const rate = 44100;
   const n = rate * 2;
 
-  const b = Buffer.alloc(44 + n * 2);
+  const buffer = Buffer.alloc(44 + n * 2);
 
-  b.write('RIFF', 0);
-  b.writeUInt32LE(b.length - 8, 4);
-  b.write('WAVEfmt ', 8);
-  b.writeUInt32LE(16, 16);
-  b.writeUInt16LE(1, 20);
-  b.writeUInt16LE(1, 22);
-  b.writeUInt32LE(rate, 24);
-  b.writeUInt32LE(rate * 2, 28);
-  b.writeUInt16LE(2, 32);
-  b.writeUInt16LE(16, 34);
-  b.write('data', 36);
-  b.writeUInt32LE(n * 2, 40);
+  buffer.write('RIFF', 0);
+  buffer.writeUInt32LE(buffer.length - 8, 4);
+  buffer.write('WAVEfmt ', 8);
+  buffer.writeUInt32LE(16, 16);
+  buffer.writeUInt16LE(1, 20);
+  buffer.writeUInt16LE(1, 22);
+  buffer.writeUInt32LE(rate, 24);
+  buffer.writeUInt32LE(rate * 2, 28);
+  buffer.writeUInt16LE(2, 32);
+  buffer.writeUInt16LE(16, 34);
+  buffer.write('data', 36);
+  buffer.writeUInt32LE(n * 2, 40);
 
   for (let i = 0; i < n; i++) {
 
     const t = i / rate;
-
     let v = 0;
-
-    // Table impact
 
     if (kind === 'bang') {
 
@@ -247,8 +265,6 @@ function soundEffect(kind) {
       ) * Math.exp(-t * 17);
     }
 
-    // Pen drop
-
     if (kind === 'pen') {
 
       v = (
@@ -256,8 +272,6 @@ function soundEffect(kind) {
         Math.sin(2 * Math.PI * 2900 * t) * 0.25
       ) * Math.exp(-t * 33);
     }
-
-    // Synthesized comic chuckle
 
     if (kind === 'laugh') {
 
@@ -270,11 +284,14 @@ function soundEffect(kind) {
         ) +
         0.4 * Math.sin(2 * Math.PI * 520 * t)
       ) *
-      Math.sin(Math.PI * Math.min(1, a / 0.24)) *
-      Math.exp(-t * 1.5) * 0.35;
+        Math.sin(
+          Math.PI * Math.min(1, a / 0.24)
+        ) *
+        Math.exp(-t * 1.5) *
+        0.35;
     }
 
-    b.writeInt16LE(
+    buffer.writeInt16LE(
       Math.round(
         Math.max(-1, Math.min(1, v)) * 32767
       ),
@@ -282,10 +299,8 @@ function soundEffect(kind) {
     );
   }
 
-  return b;
+  return buffer;
 }
-
-// FFmpeg renderer
 
 async function ffmpeg(args) {
 
@@ -294,7 +309,11 @@ async function ffmpeg(args) {
     (await import('ffmpeg-static')).default;
 
   if (!bin) {
-    throw fail(503, 'Movie renderer not installed.');
+
+    throw fail(
+      503,
+      'Movie renderer not installed.'
+    );
   }
 
   try {
@@ -316,11 +335,11 @@ async function ffmpeg(args) {
       }
     );
 
-  } catch (e) {
+  } catch (error) {
 
     console.error(
       'Movie render failed',
-      e.stderr || e.message
+      error.stderr || error.message
     );
 
     throw fail(
@@ -330,15 +349,16 @@ async function ffmpeg(args) {
   }
 }
 
-// Render all scenes, audio and captions
-
 export async function renderMovie(
   scenes,
   {
     music = false,
-    satire = false
+    satire = false,
+    aspectRatio = 'original'
   } = {}
 ) {
+
+  const [w, h] = outputSize(aspectRatio);
 
   const dir = await mkdtemp(
     join(tmpdir(), 'trish-')
@@ -352,10 +372,13 @@ export async function renderMovie(
 
       const s = scenes[i];
 
+      const isImage =
+        s.mime.startsWith('image/');
+
       const input = join(
         dir,
         'source' + i +
-        (s.mime.startsWith('image/') ? '.jpg' : '.mp4')
+        (isImage ? '.jpg' : '.mp4')
       );
 
       const audio = join(
@@ -375,19 +398,23 @@ export async function renderMovie(
 
       await writeFile(
         mark,
-        watermark(satire, s.subtitle)
+        watermark(
+          satire,
+          s.subtitle,
+          w,
+          h
+        )
       );
 
       await writeFile(input, s.data);
 
       if (s.audio) {
-
         await writeFile(audio, s.audio);
       }
 
       const duration = s.seconds;
 
-      const args = s.mime.startsWith('image/')
+      const args = isImage
         ? [
             '-loop', '1',
             '-framerate', '24',
@@ -397,8 +424,6 @@ export async function renderMovie(
             '-stream_loop', '-1',
             '-i', input
           ];
-
-      // Voice audio input
 
       if (s.audio) {
 
@@ -413,8 +438,6 @@ export async function renderMovie(
         );
       }
 
-      // Optional synthesized background tone
-
       if (music) {
 
         args.push(
@@ -425,15 +448,18 @@ export async function renderMovie(
       }
 
       const base =
-        'scale=704:512:force_original_aspect_ratio=decrease,' +
-        'pad=704:512:(ow-iw)/2:(oh-ih)/2,' +
-        'setsar=1,fps=24';
-
-      // Optional scene sound effect
+        'scale=' + w + ':' + h +
+        ':force_original_aspect_ratio=decrease' +
+        ':force_divisible_by=2' +
+        ',pad=' + w + ':' + h +
+        ':(ow-iw)/2:(oh-ih)/2' +
+        ',setsar=1,fps=24';
 
       let effectIndex;
 
-      if (['bang', 'pen', 'laugh'].includes(s.effect)) {
+      if (
+        ['bang','pen','laugh'].includes(s.effect)
+      ) {
 
         const effectFile = join(
           dir,
@@ -463,7 +489,8 @@ export async function renderMovie(
         'colorkey=0x00ff00:0.15:0.0[logo];' +
         '[base][logo]overlay=0:0[v];' +
         '[1:a]aresample=44100,' +
-        'aformat=channel_layouts=stereo,apad[a]';
+        'aformat=channel_layouts=stereo,' +
+        'apad[a]';
 
       if (music) {
 
@@ -474,21 +501,21 @@ export async function renderMovie(
           'duration=first:normalize=0[mix]';
       }
 
-      let outputAudio = music ? '[mix]' : '[a]';
+      let outputAudio =
+        music ? '[mix]' : '[a]';
 
       if (effectIndex !== undefined) {
-
-        const delay =
-          s.effect === 'bang' ? 100 : 1800;
 
         graph +=
           ';[' + effectIndex + ':a]' +
           'aresample=44100,' +
           'aformat=channel_layouts=stereo,' +
-          'volume=0.45,' +
-          'adelay=' + delay + ':all=1[fx];' +
+          'volume=0.45,adelay=' +
+          (s.effect === 'bang' ? 100 : 1800) +
+          ':all=1[fx];' +
           outputAudio + '[fx]' +
-          'amix=inputs=2:duration=first:normalize=0,' +
+          'amix=inputs=2:duration=first:' +
+          'normalize=0,' +
           'alimiter=limit=0.95[final]';
 
         outputAudio = '[final]';
@@ -513,8 +540,6 @@ export async function renderMovie(
       files.push(out);
     }
 
-    // Combine rendered scenes
-
     const manifest = join(
       dir,
       'list.txt'
@@ -522,9 +547,9 @@ export async function renderMovie(
 
     await writeFile(
       manifest,
-      files
-        .map(f => "file '" + f + "'")
-        .join('\n')
+      files.map(
+        file => "file '" + file + "'"
+      ).join('\n')
     );
 
     const out = join(
@@ -554,8 +579,6 @@ export async function renderMovie(
     return result;
 
   } finally {
-
-    // Delete temporary render files
 
     await rm(dir, {
       recursive: true,
