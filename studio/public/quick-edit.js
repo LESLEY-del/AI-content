@@ -1,57 +1,34 @@
-/* TRISH CREATIVE STUDIO V12
-   Automatic Movie Duration Editor */
-
 (() => {
 
   const library=document.getElementById('projects');
 
-  if(
-    !library||
-    document.getElementById('quickEdit')
-  )return;
+  if(!library||document.getElementById('quickEdit'))
+    return;
 
   const panel=document.createElement('section');
 
   panel.id='quickEdit';
-
   panel.className='scene';
 
   panel.innerHTML=`
-
-    <h2>V12 · Quick Video Editor</h2>
+    <h3>V14 · Quick Video Editor</h3>
 
     <label>
-
-      Choose your first video
-
+      Choose an existing video
       <select data-video>
-
-        <option value="">
-          Select a video
-        </option>
-
+        <option value="">Select a video</option>
       </select>
-
     </label>
 
     <button type="button" data-preview>
-
-      Preview selected video
-
+      Preview original
     </button>
 
-    <video
-      controls
-      playsinline
-      hidden
-      data-player
-      style="width:100%;max-height:300px">
-    </video>
+    <video controls playsinline hidden data-player
+      style="width:100%;max-height:300px"></video>
 
     <label>
-
       Automatic edit
-
       <select data-preset>
 
         <option value="cinema">
@@ -71,13 +48,10 @@
         </option>
 
       </select>
-
     </label>
 
     <label>
-
-      Video format
-
+      Format
       <select data-ratio>
 
         <option value="original">
@@ -89,7 +63,7 @@
         </option>
 
         <option value="9:16">
-          TikTok / Facebook Reels 9:16
+          Phone 9:16
         </option>
 
         <option value="1:1">
@@ -97,42 +71,30 @@
         </option>
 
       </select>
-
     </label>
 
     <fieldset class="scene">
 
-      <legend>
-        Branded opening
-      </legend>
+      <legend>V14 · Branded opening</legend>
 
       <label class="check">
-
-        <input
-          type="checkbox"
-          data-intro
-          checked>
-
+        <input type="checkbox" data-intro checked>
         Show my logo before the video
-
       </label>
 
       <label>
-
-        What should the female voice say?
+        Opening dialogue / optional recorded caption
 
         <textarea
           data-intro-text
           maxlength="150"
           rows="3"
-          placeholder="POV: What will our president do when other countries turn on us?"></textarea>
-
+          placeholder="POV: What will our president do when other countries turn on us?"
+        ></textarea>
       </label>
 
       <label>
-
         Female synthetic voice
-
         <select data-intro-voice>
 
           <option value="asteria">
@@ -144,25 +106,20 @@
           </option>
 
         </select>
-
       </label>
 
+      <div data-intro-recorder></div>
+
       <small>
-
-        Leave the line blank for a silent
-        3-second logo opening.
-
-        Narrated introductions use your
+        Leave the line blank for a silent 3-second
+        logo opening. Synthetic narration uses your
         existing Cloudflare voice quota.
-
-        The original video follows the opening.
-
+        Recorded narration uses your own voice.
       </small>
 
     </fieldset>
 
     <label>
-
       Final video duration
 
       <select data-duration>
@@ -192,13 +149,11 @@
         </option>
 
       </select>
-
     </label>
 
     <div data-timed hidden>
 
       <label data-custom-label hidden>
-
         Custom duration (seconds)
 
         <input
@@ -207,81 +162,53 @@
           min="10"
           max="60"
           step="1"
-          value="30">
-
+          value="30"
+        >
       </label>
 
       <p>
-
-        The selected duration includes your opening,
+        The selected duration includes the opening,
         scenes and a new 3-second logo outro.
-
         Clips play in selection order, sharing the
         available scene time automatically.
-
-        Automatic trimming may interrupt dialogue.
-
+        Cutting may interrupt dialogue.
         If there is insufficient footage,
         add more saved clips.
-
       </p>
 
       <div data-extras></div>
 
-      <button
-        type="button"
-        data-add-clip>
-
+      <button type="button" data-add-clip>
         + Add another saved clip
-
       </button>
 
       <label class="check">
-
-        <input
-          type="checkbox"
-          data-strip
-          checked>
+        <input type="checkbox" data-strip checked>
 
         Each selected clip ends with a 3-second
-        Trish logo outro. Remove old outros
-        before assembly.
-
+        Trish logo outro (remove before assembly)
       </label>
 
       <label class="check">
+        <input type="checkbox" data-satire checked>
 
-        <input
-          type="checkbox"
-          data-satire
-          checked>
-
-        Label the new title cards
-        AI-generated fictional satire.
-
+        Label new title cards AI-generated fictional satire
       </label>
 
       <small>
-
-        Uncheck the outro option if your
-        selected clips do not have an existing
-        3-second outro.
-
-        Do not mix clips with and without
-        outros in the same assembly.
-
+        Uncheck the outro option if selected clips
+        do not have the existing 3-second outro.
+        Do not mix clips with and without outros
+        in one assembly.
       </small>
 
     </div>
 
     <details data-trim>
 
-      <summary>
-        Optional manual trimming
-      </summary>
+      <summary>Optional trim</summary>
 
       <label>
-
         Start (seconds)
 
         <input
@@ -290,52 +217,40 @@
           min="0"
           max="62.75"
           step="0.1"
-          value="0">
-
+          value="0"
+        >
       </label>
 
       <label>
-
-        End (blank keeps the ending)
+        End (seconds, blank keeps the ending)
 
         <input
           data-end
           type="number"
           min="0.25"
           max="63"
-          step="0.1">
-
+          step="0.1"
+        >
       </label>
 
     </details>
 
-    <button
-      type="button"
-      class="primary"
-      data-edit>
-
-      ✦ Create final video
-
+    <button type="button" class="primary" data-edit>
+      Enhance video
     </button>
 
-    <p
-      data-status
-      role="status"
+    <p data-status role="status"
       aria-live="polite"></p>
 
     <small>
-
-      No new video AI generation is required.
-
-      Intro narration uses Cloudflare voice quota.
-
-      Original videos remain saved.
-
-      This editor does not regenerate faces
-      or automatically synchronize speech.
-
+      No new video AI generation.
+      Synthetic intro voice uses Cloudflare quota.
+      Your original stays saved.
+      Embedded captions, logo and fiction labels
+      remain in the frame; trims may remove an
+      intro or outro. This does not regenerate faces
+      or synchronize speech.
     </small>
-
   `;
 
   library.before(panel);
@@ -343,154 +258,109 @@
   const q=s=>panel.querySelector(s);
 
   const setStatus=s=>{
-
     q('[data-status]').textContent=s;
-
   };
 
   let epoch=0;
 
+  const recorder=window.mountVoiceRecorder(
+    q('[data-intro-recorder]'),
+    {
+      maxSeconds:()=>10.8,
+      onChange:()=>refresh()
+    }
+  );
+
   function refresh(){
 
     const select=q('[data-video]');
-
     const old=select.value;
 
     select.replaceChildren(
-
-      new Option(
-        'Select a video',
-        ''
-      )
-
+      new Option('Select a video','')
     );
 
-    for(
-      const p of savedProjects.filter(
-        p=>p.mime?.startsWith('video/')
-      )
-    ){
-
-      select.add(
-
-        new Option(
-          p.title,
-          p.id
-        )
-
-      );
-
+    for(const p of savedProjects.filter(
+      p=>p.mime?.startsWith('video/')
+    )){
+      select.add(new Option(p.title,p.id));
     }
 
-    if(
-      [...select.options].some(
-        o=>o.value===old
-      )
-    ){
-
+    if([...select.options].some(o=>o.value===old)){
       select.value=old;
-
     }
 
-    if(
-      !select.value&&
-      select.options.length>1
-    ){
-
+    if(!select.value&&select.options.length>1){
       select.selectedIndex=1;
-
     }
 
-    // Refresh additional saved clip selectors.
-
-    for(
-      const extra of q('[data-extras]')
-        .querySelectorAll('select')
-    ){
+    for(const extra of q('[data-extras]')
+      .querySelectorAll('select')){
 
       const previous=extra.value;
 
       extra.replaceChildren(
-
-        new Option(
-          'Choose another clip',
-          ''
-        )
-
+        new Option('Choose another clip','')
       );
 
-      for(
-        const p of savedProjects.filter(
-          p=>p.mime?.startsWith('video/')
-        )
-      ){
-
-        extra.add(
-
-          new Option(
-            p.title,
-            p.id
-          )
-
-        );
-
+      for(const p of savedProjects.filter(
+        p=>p.mime?.startsWith('video/')
+      )){
+        extra.add(new Option(p.title,p.id));
       }
 
-      if(
-        [...extra.options].some(
-          o=>o.value===previous
-        )
-      ){
-
+      if([...extra.options].some(
+        o=>o.value===previous
+      )){
         extra.value=previous;
-
       }
-
     }
 
-    const duration=
-      q('[data-duration]').value;
+    const duration=q('[data-duration]').value;
 
-    q('[data-timed]').hidden=
-      !duration;
+    q('[data-timed]').hidden=!duration;
 
     q('[data-custom-label]').hidden=
       duration!=='custom';
 
-    q('[data-trim]').hidden=
-      !!duration;
+    q('[data-trim]').hidden=!!duration;
 
-    for(
-      const el of panel.querySelectorAll(
-        'input,select,button,textarea'
-      )
-    ){
-
+    for(const el of panel.querySelectorAll(
+      'input,select,button,textarea'
+    )){
       el.disabled=busy;
-
     }
 
     q('[data-add-clip]').disabled=
-
       busy||
-
       q('[data-extras]').children.length>=7;
 
     q('[data-preview]').disabled=
+      busy||!select.value;
 
-      busy||
+    recorder.refresh(
+      busy||!q('[data-intro]').checked
+    );
 
-      !select.value;
+    q('[data-intro-voice]').disabled=
+      busy||recorder.useRecording();
 
     q('[data-edit]').disabled=
-
       busy||
-
+      recorder.isRecording()||
       !select.value;
-
   }
 
   q('[data-duration]').onchange=refresh;
+
+  q('[data-intro]').onchange=()=>{
+
+    if(!q('[data-intro]').checked){
+      recorder.reset();
+    }
+
+    refresh();
+  };
 
   q('[data-add-clip]').onclick=()=>{
 
@@ -501,7 +371,7 @@
 
     const row=document.createElement('div');
 
-    row.innerHTML=\`
+    row.innerHTML=`
       <label>
         Next saved clip
         <select></select>
@@ -510,20 +380,18 @@
       <button type="button">
         Remove clip
       </button>
-    \`;
+    `;
 
     row.querySelector('button').onclick=()=>{
 
       row.remove();
 
       refresh();
-
     };
 
     q('[data-extras]').append(row);
 
     refresh();
-
   };
 
   function clearPlayer(){
@@ -537,7 +405,6 @@
     video.load();
 
     video.hidden=true;
-
   }
 
   q('[data-video]').onchange=()=>{
@@ -549,7 +416,6 @@
     setStatus('');
 
     refresh();
-
   };
 
   q('[data-preview]').onclick=async()=>{
@@ -562,15 +428,9 @@
 
     try{
 
-      const r=await api(
-        'preview',
-        {id}
-      );
+      const r=await api('preview',{id});
 
-      if(
-        !session||
-        run!==epoch
-      )return;
+      if(!session||run!==epoch)return;
 
       const v=q('[data-player]');
 
@@ -580,19 +440,18 @@
 
     }catch(e){
 
-      if(run===epoch){
-
+      if(run===epoch)
         setStatus(e.message);
-
-      }
-
     }
-
   };
 
   q('[data-edit]').onclick=async()=>{
 
-    if(busy||!session)return;
+    if(
+      busy||
+      !session||
+      recorder.isRecording()
+    )return;
 
     const id=q('[data-video]').value;
 
@@ -604,58 +463,38 @@
 
       id,
 
-      preset:
-        q('[data-preset]').value,
+      preset:q('[data-preset]').value,
 
-      aspectRatio:
-        q('[data-ratio]').value,
+      aspectRatio:q('[data-ratio]').value,
 
-      intro:
-        q('[data-intro]').checked,
+      intro:q('[data-intro]').checked,
 
-      introText:
-        q('[data-intro-text]').value.trim(),
+      introText:q('[data-intro-text]').value.trim(),
 
-      introVoice:
-        q('[data-intro-voice]').value,
+      introVoice:q('[data-intro-voice]').value,
 
-      start:
-        Number(
-          q('[data-start]').value||0
-        ),
+      start:Number(
+        q('[data-start]').value||0
+      ),
 
-      end:
-
-        q('[data-end]').value===''
-
-          ?null
-
-          :Number(
-            q('[data-end]').value
-          )
-
+      end:q('[data-end]').value===''
+        ?null
+        :Number(q('[data-end]').value)
     };
 
-    const chosen=
-      q('[data-duration]').value;
+    const chosen=q('[data-duration]').value;
 
     if(chosen){
 
       body.targetSeconds=Number(
-
         chosen==='custom'
-
-          ?q('[data-custom]').value
-
-          :chosen
-
+        ?q('[data-custom]').value
+        :chosen
       );
 
       body.extraClips=[
-
         ...q('[data-extras]')
           .querySelectorAll('select')
-
       ].map(s=>s.value);
 
       body.stripOutro=
@@ -665,32 +504,20 @@
         q('[data-satire]').checked;
 
       if(
-
         !Number.isInteger(body.targetSeconds)||
-
         body.targetSeconds<10||
-
         body.targetSeconds>60
-
       ){
 
-        setStatus(
-          'Choose 10–60 whole seconds.'
-        );
+        setStatus('Choose 10–60 whole seconds.');
 
         return;
-
       }
 
       if(
-
         body.extraClips.some(id=>!id)||
-
-        new Set([
-          id,
-          ...body.extraClips
-        ]).size!==body.extraClips.length+1
-
+        new Set([id,...body.extraClips]).size!==
+          body.extraClips.length+1
       ){
 
         setStatus(
@@ -698,38 +525,23 @@
         );
 
         return;
-
       }
-
     }
 
     if(
-
-      !chosen&&
-
-      (
-
+      !chosen&&(
         body.start<0||
-
         body.start>=63||
-
-        body.end!==null&&
-
-        (
+        body.end!==null&&(
           body.end<=body.start||
           body.end>63
         )
-
       )
-
     ){
 
-      setStatus(
-        'Choose a valid trim range.'
-      );
+      setStatus('Choose a valid trim range.');
 
       return;
-
     }
 
     busy=true;
@@ -739,38 +551,35 @@
     refresh();
 
     setStatus(
-
-      chosen
-
-        ?'Creating your '+body.targetSeconds+
-          '-second movie with opening narration and logo outro. Keep this tab open.'
-
-        :'Editing your video in the cloud. Keep this tab open.'
-
+      'Editing the video in the cloud. Keep this tab open.'
     );
 
     try{
+
+      if(body.intro){
+
+        body.introRecording=
+          await recorder.payload();
+      }
+
+      if(!session||run!==epoch)return;
 
       const edited=await api(
         'quick_edit',
         body
       );
 
-      if(
-        !session||
-        run!==epoch
-      )return;
+      if(!session||run!==epoch)return;
 
       setStatus(
-        'Finished movie saved. Your original videos remain saved.'
+        'Edited copy saved. Original kept.'
       );
 
       try{
 
         await list();
 
-        q('[data-video]').value=
-          edited.id;
+        q('[data-video]').value=edited.id;
 
         q('[data-duration]').value='';
 
@@ -778,15 +587,10 @@
 
         const r=await api(
           'preview',
-          {
-            id:edited.id
-          }
+          {id:edited.id}
         );
 
-        if(
-          !session||
-          run!==epoch
-        )return;
+        if(!session||run!==epoch)return;
 
         const v=q('[data-player]');
 
@@ -796,25 +600,16 @@
 
       }catch(e){
 
-        if(run===epoch){
-
+        if(run===epoch)
           setStatus(
-            'Movie saved. Refresh the library to preview it.'
+            'Edited copy saved. Refresh the library to preview it.'
           );
-
-        }
-
       }
 
     }catch(e){
 
-      if(run===epoch){
-
-        setStatus(
-          'Edit error: '+e.message
-        );
-
-      }
+      if(run===epoch)
+        setStatus('Edit error: '+e.message);
 
     }finally{
 
@@ -823,46 +618,37 @@
       mode();
 
       refresh();
-
     }
-
   };
 
   const priorList=list;
 
   list=async function(...args){
 
-    const result=await priorList.apply(
-      this,
-      args
-    );
+    const result=await priorList.apply(this,args);
 
     refresh();
 
     return result;
-
   };
 
   const priorMode=mode;
 
   mode=function(...args){
 
-    const result=priorMode.apply(
-      this,
-      args
-    );
+    const result=priorMode.apply(this,args);
 
     refresh();
 
     return result;
-
   };
 
-  document
-    .getElementById('logout')
+  document.getElementById('logout')
     .addEventListener('click',()=>{
 
       epoch++;
+
+      recorder.reset();
 
       clearPlayer();
 
@@ -873,16 +659,10 @@
       q('[data-duration]').value='';
 
       q('[data-video]').replaceChildren(
-
-        new Option(
-          'Select a video',
-          ''
-        )
-
+        new Option('Select a video','')
       );
 
       setStatus('');
-
     });
 
   refresh();
