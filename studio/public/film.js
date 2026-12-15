@@ -1,292 +1,186 @@
-/* TRISH CREATIVE STUDIO V9
-   Cinematic Film Director */
+/* V13 Film Director: reusable scene stills, prompt continuity,
+   and trim assembly. Uses the existing authenticated V12 API.
+   No new provider. */
 
 (() => {
   'use strict';
 
-  const shots = {
-    wide: 'Wide establishing shot of the entire meeting room, all seated delegates and the table. Stable camera, natural restrained body movement.',
+  const clean = x => String(x || '').trim();
 
-    speaker: 'Medium close-up of ONLY the named speaker in sharp focus, eyes and mouth clearly visible, shoulders and upper body visible. Other delegates out of focus or outside the frame. Natural gestures and facial movement.',
-
-    reaction: 'Medium close-up of ONLY the named silent listener, subtle believable reaction, natural eye movement, lips closed.',
-
-    insert: 'Cinematic detail shot of the specified object or gesture, no speaking faces.'
+  const angles = {
+    wide: 'Wide view of the whole room and all delegates.',
+    speaker: 'Medium close-up of the named speaker; face and mouth clearly visible.',
+    reaction: 'Close-up of the named silent listener, mouth closed.',
+    insert: 'Close-up of the named object or gesture.'
   };
 
-  const voices = [
-    'angus',
-    'orion',
-    'asteria',
-    'luna'
-  ];
-
-  const effects = [
-    '',
-    'bang',
-    'pen',
-    'laugh'
-  ];
-
-  const clean = s => String(s || '').trim();
-
-  function shotPrompt(common, type, subject, action) {
-
-    const prompt = [
-      'Photorealistic live-action fiction. Natural skin texture, realistic anatomy, soft directional lighting, subtle expressions, consistent wardrobe and location. No cuts inside this individual shot.',
-
+  function promptFor(common, type, subject, action, avoid) {
+    const p = [
+      'Photorealistic fictional live-action cinema. One continuous locked camera shot.',
       common,
-
-      shots[type],
-
-      subject && 'Focus: ' + subject + '.',
-
+      angles[type],
+      'Focus: ' + subject + '.',
       action,
-
-      'Match the supplied camera-angle reference. Do not create a portrait collage, extra foreground faces, graphics, captions or logos.'
-
+      'Match the supplied still exactly: same room, people, faces, wardrobe, seating, flags, furniture and lighting. Only small natural movements. Preserve the framing from first to last frame.',
+      'A single uninterrupted image. Avoid posters, inserted photos, picture-in-picture, news graphics, text, logos, new people, scene changes, morphing and sudden zooms.',
+      avoid && 'Also avoid: ' + avoid + '.'
     ].filter(Boolean).join(' ');
 
-    if (prompt.length > 1500) {
+    if (p.length > 1500) {
       throw Error(
-        'Shorten your setting or shot description. Combined limit is 1500 characters.'
+        'Combined prompt exceeds 1500 characters. Shorten setting or action.'
       );
     }
 
-    return prompt;
+    return p;
   }
 
-  function validateShot(s, common) {
-
-    if (!common) {
-      throw Error('Enter the shared movie setting.');
-    }
-
+  function trimFor(original, start, end) {
     if (
-      !shots[s.type] ||
-      ![5, 8].includes(s.seconds) ||
-      !voices.includes(s.speaker) ||
-      !effects.includes(s.effect)
-    ) {
-      throw Error('Invalid shot options.');
-    }
-
-    if (
-      s.type === 'speaker' &&
-      (!s.subject || !s.dialogue)
+      ![5, 8].includes(original) ||
+      !Number.isFinite(start) ||
+      !Number.isFinite(end) ||
+      start < 0 ||
+      end > original ||
+      end - start < 1 ||
+      !Number.isInteger(start * 2) ||
+      !Number.isInteger(end * 2)
     ) {
       throw Error(
-        'A speaking shot needs the character name and dialogue.'
+        'Choose a trim of at least 1 second, in 0.5-second steps, within the original 5 or 8 seconds.'
       );
     }
 
-    if (
-      s.type === 'reaction' &&
-      !s.subject
-    ) {
-      throw Error(
-        'Name the listener for a reaction shot.'
-      );
-    }
+    return {
+      startAt: start,
+      seconds: end - start
+    };
+  }
 
-    if (
-      s.type !== 'speaker' &&
-      s.dialogue
-    ) {
-      throw Error(
-        'Move dialogue into a speaking close-up.'
-      );
-    }
-
-    if (!s.action) {
-      throw Error('Describe the action for this shot.');
-    }
-
-    if (
-      s.dialogue.length > s.seconds * 12 ||
-      s.dialogue.split(/\s+/).filter(Boolean).length >
-      s.seconds * 2
-    ) {
-      throw Error(
-        'Shorten the dialogue or select 8 seconds.'
-      );
-    }
-
-    if (!s.file && !s.referenceId) {
-      throw Error(
-        'Choose a still image for this exact camera angle.'
-      );
-    }
-
-    return shotPrompt(
-      common,
-      s.type,
-      s.subject,
-      s.action
-    );
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { promptFor, trimFor };
+    return;
   }
 
   const main = document.getElementById('generate');
 
-  if (
-    !main ||
-    document.getElementById('filmV9')
-  ) return;
+  if (!main || document.getElementById('filmV13')) return;
 
   const panel = document.createElement('section');
 
-  panel.id = 'filmV9';
   panel.className = 'scene';
+  panel.id = 'filmV13';
 
   panel.innerHTML = `
-
-    <h2>V9 · Film Director</h2>
+    <h2>V13 · Film Director</h2>
 
     <p>
-      Build realistic movies with wide camera angles,
-      individual speaking faces and reaction shots.
-      Generate each shot separately before assembling
-      your complete movie.
+      Reuse a master still to keep the same room.
+      Override it for a different camera angle.
+      AI consistency is not guaranteed.
     </p>
 
-    <label>
-      Movie title
-      <input
-        data-film-title
-        maxlength="75"
-        placeholder="The diplomatic meeting">
+    <label>Movie title
+      <input data-title maxlength="75"
+        placeholder="No Deal, Then War!">
     </label>
 
-    <label>
-      Shared setting and continuity
-
-      <textarea
-        data-film-common
-        rows="4"
-        maxlength="600"
-        placeholder="Same room, suits, lighting, seating positions and time of day in every camera angle">
-      </textarea>
+    <label>Shared setting and continuity
+      <textarea data-common rows="4" maxlength="420"></textarea>
     </label>
 
-    <label>
-      Movie format
+    <label>Additional things to avoid (optional)
+      <input data-avoid maxlength="120"
+        placeholder="Unwanted objects or visual changes">
+    </label>
 
-      <select data-film-ratio>
-        <option value="16:9">
-          Landscape 16:9
-        </option>
-
-        <option value="9:16">
-          Vertical 9:16
-        </option>
-
-        <option value="1:1">
-          Square 1:1
-        </option>
+    <label>Movie format
+      <select data-ratio>
+        <option value="16:9">Landscape 16:9</option>
+        <option value="9:16">Vertical 9:16</option>
+        <option value="1:1">Square 1:1</option>
       </select>
     </label>
 
     <label class="check">
-
-      <input
-        type="checkbox"
-        data-film-satire
-        checked>
-
-      AI-generated fictional satire label.
-      Keep enabled for political satire.
-
+      <input type="checkbox" data-satire checked>
+      AI-generated fictional satire label
     </label>
 
-    <p>
-      Use a matching realistic reference image for
-      each camera angle. Upload an image or select
-      a saved AI image.
-    </p>
+    <fieldset class="scene">
+      <legend>Master scene reference</legend>
 
-    <div
-      data-film-rows
-      style="display:grid;gap:14px">
-    </div>
+      <label>Upload a complete scene still
+        <input type="file" data-master-file
+          accept="image/jpeg,image/png,image/webp">
+      </label>
 
-    <div style="
-      display:flex;
-      flex-wrap:wrap;
-      gap:8px;
-      margin:12px 0">
+      <label>Or reuse saved image
+        <select data-master-id></select>
+      </label>
 
-      <button type="button" data-add-shot>
-        + Add shot
+      <button type="button" data-master-preview>
+        Preview master reference
       </button>
 
-      <button type="button" data-example>
-        Fill example movie
-      </button>
+      <img data-master-img hidden alt="Master reference"
+        style="width:100%;border-radius:10px">
 
+      <p data-master-status role="status"
+        aria-live="polite"></p>
+
+      <small>
+        Uploaded images stay in this tab until refresh or
+        sign-out. Reference images are sent to the public
+        Hugging Face Space when generating. Use only images
+        you can share.
+      </small>
+    </fieldset>
+
+    <div data-rows style="display:grid;gap:14px"></div>
+
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin:12px 0">
+      <button type="button" data-add>+ Add shot</button>
+      <button type="button" data-example>Fill example movie</button>
     </div>
 
-    <p data-film-length></p>
+    <p data-length></p>
 
-    <button
-      type="button"
-      data-film-assemble>
-
+    <button type="button" data-assemble>
       Assemble selected shots into movie
-
     </button>
 
-    <p
-      data-film-status
-      role="status"
-      aria-live="polite">
-    </p>
+    <p data-status role="status" aria-live="polite"></p>
 
     <small>
-      Each generated shot uses one video request
-      plus voice quota if speaking.
-
-      Assembly uses cloud rendering.
-
-      Close-ups improve framing but do not guarantee
-      automatic lip synchronization.
-
-      Use V8 experimental lip sync on a saved
-      speaking clip, then select the returned clip
-      in the corresponding shot.
+      Each generation consumes video quota and optional
+      voice quota. Preview and assembly do not request
+      new AI footage. Trim may cut dialogue.
+      Generic synthetic voices are not cloned voices.
     </small>
-
   `;
 
   main.before(panel);
 
-  const q = s => panel.querySelector(s);
+  const q = s => panel.querySelector('[data-' + s + ']');
+  const g = (row, s) => row.querySelector('[data-' + s + ']');
 
-  const rows = q('[data-film-rows]');
+  const rows = q('rows');
+  const all = () => Array.from(rows.children);
 
-  const status = s => {
-    q('[data-film-status]').textContent = s;
-  };
-
-  const getRows = () => Array.from(rows.children);
-
-  const get = (row, name) => {
-    return row.querySelector('[data-' + name + ']');
+  const tell = (el, msg) => {
+    el.textContent = msg;
   };
 
   let epoch = 0;
 
-  function populate(select, projects, label) {
-
+  function fill(select, projects, label) {
     const old = select.value;
 
-    select.replaceChildren(
-      new Option(label, '')
-    );
+    select.replaceChildren(new Option(label, ''));
 
     for (const p of projects) {
-      select.add(
-        new Option(p.title, p.id)
-      );
+      select.add(new Option(p.title, p.id));
     }
 
     if (projects.some(p => p.id === old)) {
@@ -295,830 +189,774 @@
   }
 
   function choices() {
+    const stills = savedProjects.filter(p =>
+      ['image/jpeg', 'image/png', 'image/webp'].includes(p.mime)
+    );
 
-    for (const row of getRows()) {
+    const clips = savedProjects.filter(p =>
+      p.mime === 'video/mp4' && p.kind === 'video'
+    );
 
-      populate(
-        get(row, 'still'),
+    fill(q('master-id'), stills, 'Choose a saved still');
 
-        savedProjects.filter(p =>
-          ['image/jpeg', 'image/png'].includes(p.mime)
-        ),
-
-        'Choose a saved still'
-      );
-
-      populate(
-        get(row, 'clip'),
-
-        savedProjects.filter(p =>
-          p.mime === 'video/mp4' &&
-          p.kind === 'video'
-        ),
-
-        'Choose a saved MP4'
-      );
+    for (const r of all()) {
+      fill(g(r, 'still'), stills, 'Use master if none selected');
+      fill(g(r, 'clip'), clips, 'Choose a saved MP4');
     }
 
     refresh();
   }
 
+  function trim(r) {
+    return trimFor(
+      Number(g(r, 'seconds').value),
+      Number(g(r, 'start').value),
+      Number(g(r, 'end').value)
+    );
+  }
+
   function refresh() {
-
-    const current = getRows();
-
-    let seconds = 0;
+    let total = 0;
     let ready = 0;
+    let valid = true;
 
-    current.forEach((row, i) => {
+    all().forEach((r, i) => {
+      r.querySelector('legend').textContent = 'Shot ' + (i + 1);
 
-      row.querySelector('legend').textContent =
-        'Shot ' + (i + 1);
+      const speaking = g(r, 'type').value === 'speaker';
 
-      const talking =
-        get(row, 'type').value === 'speaker';
+      g(r, 'dialogue').disabled = busy || !speaking;
+      g(r, 'voice').disabled = busy || !speaking;
 
-      get(row, 'dialogue').disabled =
-        busy || !talking;
+      g(r, 'up').disabled = busy || i === 0;
 
-      get(row, 'voice').disabled =
-        busy || !talking;
+      g(r, 'down').disabled =
+        busy || i === all().length - 1;
 
-      seconds += Number(
-        get(row, 'seconds').value
-      );
+      g(r, 'preview').disabled =
+        busy || !g(r, 'clip').value;
 
-      if (get(row, 'clip').value) {
-        ready++;
+      if (g(r, 'clip').value) ready++;
+
+      try {
+        total += trim(r).seconds;
+      } catch {
+        valid = false;
       }
-
-      get(row, 'up').disabled =
-        busy || i === 0;
-
-      get(row, 'down').disabled =
-        busy || i === current.length - 1;
-
-      get(row, 'preview').disabled =
-        busy || !get(row, 'clip').value;
     });
 
-    q('[data-film-length]').textContent =
-      ready + ' of ' + current.length +
-      ' clips selected · ' +
-      seconds + ' seconds + 3 second logo outro';
+    q('add').disabled = busy || all().length >= 8;
 
-    q('[data-add-shot]').disabled =
-      busy || current.length >= 8;
-
-    q('[data-film-assemble]').disabled =
+    q('assemble').disabled =
       busy ||
-      !current.length ||
-      ready !== current.length ||
-      seconds > 60;
+      !valid ||
+      !ready ||
+      ready !== all().length ||
+      total > 60;
+
+    tell(
+      q('length'),
+      ready + ' of ' + all().length + ' clips selected · ' +
+      (
+        valid
+          ? total + 3 + ' seconds including logo outro'
+          : 'Fix invalid trim values'
+      )
+    );
+  }
+
+  function hideMedia(el) {
+    if (el.tagName === 'VIDEO') el.pause();
+    el.removeAttribute('src');
+    el.hidden = true;
+  }
+
+  async function master() {
+    const file = q('master-file').files[0];
+    const id = q('master-id').value;
+
+    if (file) {
+      return encodeReference(file);
+    }
+
+    if (id) {
+      return (
+        await api('reference_frame', { id, at: 0 })
+      ).reference;
+    }
+
+    throw Error(
+      'Upload or select a master still, or choose a shot-specific still.'
+    );
+  }
+
+  async function cropped(reference, framing) {
+    if (framing === 'full') return reference;
+
+    const img = new Image();
+
+    img.src = reference;
+
+    await img.decode();
+
+    const w = img.naturalWidth;
+    const h = img.naturalHeight;
+
+    const c = document.createElement('canvas');
+
+    const cw = Math.max(1, Math.round(w * 0.7));
+    const ch = Math.max(1, Math.round(h * 0.7));
+
+    const x =
+      framing === 'left' ? 0 :
+      framing === 'right' ? w - cw :
+      Math.round((w - cw) / 2);
+
+    c.width = cw;
+    c.height = ch;
+
+    c.getContext('2d').drawImage(
+      img,
+      x,
+      Math.round((h - ch) / 2),
+      cw,
+      ch,
+      0,
+      0,
+      cw,
+      ch
+    );
+
+    return c.toDataURL('image/jpeg', 0.88);
+  }
+
+  async function reference(r) {
+    const f = g(r, 'file').files[0];
+    const id = g(r, 'still').value;
+
+    const ref = f
+      ? await encodeReference(f)
+      : id
+        ? (await api('reference_frame', { id, at: 0 })).reference
+        : await master();
+
+    return cropped(ref, g(r, 'crop').value);
+  }
+
+  async function previewRef(r) {
+    const msg = g(r, 'message');
+    const run = epoch;
+
+    tell(msg, 'Preparing starting frame…');
+
+    try {
+      const ref = await reference(r);
+
+      if (!session || run !== epoch || !r.isConnected) return;
+
+      const img = g(r, 'ref-image');
+
+      img.src = ref;
+      img.hidden = false;
+
+      tell(msg, 'Starting frame ready. Check face, room and framing.');
+
+    } catch (e) {
+      if (run === epoch) tell(msg, e.message);
+    }
   }
 
   function addShot(initial = {}) {
+    if (all().length >= 8) return;
 
-    if (rows.children.length >= 8) return;
+    const r = document.createElement('fieldset');
 
-    const row = document.createElement('fieldset');
+    r.className = 'scene';
 
-    row.className = 'scene';
-
-    row.innerHTML = `
-
+    r.innerHTML = `
       <legend>Shot</legend>
 
-      <label>
-        Camera angle
-
+      <label>Camera direction
         <select data-type>
-
-          <option value="wide">
-            Wide — all delegates
-          </option>
-
-          <option value="speaker">
-            Speaking face — close-up
-          </option>
-
-          <option value="reaction">
-            Silent listener — reaction
-          </option>
-
-          <option value="insert">
-            Detail shot — hands, table or object
-          </option>
-
+          <option value="wide">Wide — all delegates</option>
+          <option value="speaker">Speaking face — close-up</option>
+          <option value="reaction">Silent listener — reaction</option>
+          <option value="insert">Detail shot</option>
         </select>
-
       </label>
 
-      <label>
-        Character or focus
-
-        <input
-          data-subject
-          maxlength="100"
-          placeholder="Name of the person in focus">
-
+      <label>Character or focus
+        <input data-subject maxlength="100">
       </label>
 
-      <label>
-        Action and facial expression
-
-        <textarea
-          data-action
-          rows="3"
-          maxlength="420"
-          placeholder="What happens in this camera shot?">
-        </textarea>
-
+      <label>Action and facial expression
+        <textarea data-action rows="3" maxlength="350"></textarea>
       </label>
 
-      <label>
-        Duration
-
+      <label>Original AI clip length
         <select data-seconds>
           <option value="5">5 seconds</option>
           <option value="8">8 seconds</option>
         </select>
-
       </label>
 
-      <label>
-        Dialogue (speaking shot only)
-
-        <textarea
-          data-dialogue
-          rows="2"
-          maxlength="96"
-          placeholder="One short line">
-        </textarea>
-
+      <label>Dialogue
+        <textarea data-dialogue rows="2" maxlength="96"></textarea>
       </label>
 
-      <label>
-        Synthetic character voice
-
+      <label>Synthetic voice
         <select data-voice>
           <option>angus</option>
           <option>orion</option>
           <option>asteria</option>
           <option>luna</option>
         </select>
-
       </label>
 
-      <label>
-        Sound effect
-
+      <label>Sound effect
         <select data-effect>
-
-          <option value="">
-            None
-          </option>
-
-          <option value="bang">
-            Table bang
-          </option>
-
-          <option value="pen">
-            Pen drop
-          </option>
-
-          <option value="laugh">
-            Laughter
-          </option>
-
+          <option value="">None</option>
+          <option value="bang">Table bang</option>
+          <option value="pen">Pen drop</option>
+          <option value="laugh">Comic chuckle</option>
         </select>
-
       </label>
 
-      <label>
-        Upload reference image for this camera angle
-
-        <input
-          type="file"
-          data-file
+      <label>Override master with a different camera-angle still
+        <input type="file" data-file
           accept="image/jpeg,image/png,image/webp">
-
       </label>
 
-      <label>
-        Or select a saved reference image
-
+      <label>Or select saved still
         <select data-still></select>
-
       </label>
 
-      <button type="button" data-render>
-        Generate this shot
-      </button>
-
-      <label>
-        Completed clip or existing saved clip
-
-        <select data-clip></select>
-
+      <label>Reference crop
+        <select data-crop>
+          <option value="full">Full image</option>
+          <option value="left">Crop left</option>
+          <option value="center">Crop center</option>
+          <option value="right">Crop right</option>
+        </select>
       </label>
 
       <small>
-        When reusing footage, select a clip with the
-        same format and original 5 or 8 second scene
-        duration, excluding its logo outro.
-        Existing audio and captions are preserved.
+        Crop is a digital zoom, not a new physical camera angle.
+        Use a matching still for a reverse shot.
       </small>
+
+      <button type="button" data-ref-preview>
+        Preview starting frame
+      </button>
+
+      <img data-ref-image hidden alt="Starting frame"
+        style="width:100%;border-radius:10px">
+
+      <button type="button" data-render>
+        Generate / regenerate this shot
+      </button>
+
+      <p data-message role="status" aria-live="polite"
+        style="color:#dcc5ff;overflow-wrap:anywhere"></p>
+
+      <label>Completed clip or existing saved clip
+        <select data-clip></select>
+      </label>
+
+      <small>
+        Use only a matching 5 or 8 second scene with the
+        original 3-second logo outro.
+        Trim times exclude that outro.
+      </small>
+
+      <label>Trim start (seconds)
+        <input data-start type="number" min="0"
+          max="7" step="0.5" value="0">
+      </label>
+
+      <label>Trim end (seconds)
+        <input data-end type="number" min="1"
+          max="8" step="0.5" value="5">
+      </label>
 
       <button type="button" data-preview>
         Preview selected clip
       </button>
 
-      <video
-        data-player
-        controls
-        playsinline
-        hidden
-        style="width:100%;max-height:360px">
-      </video>
+      <video data-player controls playsinline hidden
+        style="width:100%;max-height:360px"></video>
 
-      <p
-        data-shot-status
-        role="status"
-        aria-live="polite">
-      </p>
+      <p data-preview-status role="status"
+        aria-live="polite"></p>
 
-      <div style="
-        display:flex;
-        flex-wrap:wrap;
-        gap:8px">
-
-        <button type="button" data-up>
-          ↑ Move earlier
-        </button>
-
-        <button type="button" data-down>
-          ↓ Move later
-        </button>
-
-        <button type="button" data-remove>
-          Remove shot
-        </button>
-
+      <div style="display:flex;flex-wrap:wrap;gap:8px">
+        <button type="button" data-up>↑ Move earlier</button>
+        <button type="button" data-down>↓ Move later</button>
+        <button type="button" data-remove>Remove shot</button>
       </div>
-
     `;
 
-    rows.append(row);
+    rows.append(r);
 
-    for (const key of [
-      'type',
-      'subject',
-      'action',
-      'seconds',
-      'dialogue',
-      'voice',
-      'effect'
-    ]) {
-
-      if (initial[key] !== undefined) {
-        get(row, key).value = initial[key];
+    for (
+      const k of [
+        'type', 'subject', 'action', 'seconds',
+        'dialogue', 'voice', 'effect', 'crop'
+      ]
+    ) {
+      if (initial[k] !== undefined) {
+        g(r, k).value = initial[k];
       }
     }
 
-    get(row, 'type').onchange = () => {
+    g(r, 'end').value = g(r, 'seconds').value;
 
-      if (get(row, 'type').value !== 'speaker') {
-        get(row, 'dialogue').value = '';
+    g(r, 'seconds').onchange = () => {
+      g(r, 'start').value = 0;
+      g(r, 'end').value = g(r, 'seconds').value;
+      refresh();
+    };
+
+    g(r, 'type').onchange = () => {
+      if (g(r, 'type').value !== 'speaker') {
+        g(r, 'dialogue').value = '';
       }
-
       refresh();
     };
 
-    get(row, 'seconds').onchange = refresh;
+    for (const k of ['start', 'end']) {
+      g(r, k).oninput = refresh;
+    }
 
-    get(row, 'clip').onchange = () => {
-
-      const video = get(row, 'player');
-
-      video.pause();
-      video.removeAttribute('src');
-      video.hidden = true;
-
+    g(r, 'clip').onchange = () => {
+      hideMedia(g(r, 'player'));
+      tell(g(r, 'preview-status'), '');
       refresh();
     };
 
-    get(row, 'up').onclick = () => {
+    for (const k of ['file', 'still', 'crop']) {
+      g(r, k).onchange = () => {
+        hideMedia(g(r, 'ref-image'));
+      };
+    }
 
-      if (!busy && row.previousElementSibling) {
-
-        rows.insertBefore(
-          row,
-          row.previousElementSibling
-        );
+    g(r, 'up').onclick = () => {
+      if (!busy && r.previousElementSibling) {
+        rows.insertBefore(r, r.previousElementSibling);
       }
-
       refresh();
     };
 
-    get(row, 'down').onclick = () => {
-
-      if (!busy && row.nextElementSibling) {
-
-        rows.insertBefore(
-          row.nextElementSibling,
-          row
-        );
+    g(r, 'down').onclick = () => {
+      if (!busy && r.nextElementSibling) {
+        rows.insertBefore(r.nextElementSibling, r);
       }
-
       refresh();
     };
 
-    get(row, 'remove').onclick = () => {
-
+    g(r, 'remove').onclick = () => {
       if (!busy) {
-        row.remove();
+        hideMedia(g(r, 'player'));
+        r.remove();
+        refresh();
       }
-
-      refresh();
     };
 
-    get(row, 'preview').onclick = async () => {
+    g(r, 'ref-preview').onclick = () => {
+      if (session && !busy) previewRef(r);
+    };
 
+    g(r, 'render').onclick = () => generate(r);
+
+    g(r, 'preview').onclick = async () => {
       if (!session || busy) return;
 
       const run = epoch;
+      const id = g(r, 'clip').value;
+      const msg = g(r, 'preview-status');
 
       try {
-
-        const r = await api('preview', {
-
-          id: get(row, 'clip').value
-
-        });
+        const t = trim(r);
+        const result = await api('preview', { id });
 
         if (
           !session ||
-          epoch !== run ||
-          !row.isConnected
+          run !== epoch ||
+          !r.isConnected ||
+          g(r, 'clip').value !== id
         ) return;
 
-        const player = get(row, 'player');
+        const v = g(r, 'player');
 
-        player.src = r.url;
-        player.hidden = false;
+        v.src = result.url;
+        v.hidden = false;
+
+        v.onloadedmetadata = () => {
+          if (t.startAt < v.duration) {
+            v.currentTime = t.startAt;
+          }
+        };
+
+        v.ontimeupdate = () => {
+          if (v.currentTime >= t.startAt + t.seconds) {
+            v.pause();
+          }
+        };
+
+        tell(
+          msg,
+          'Preview trim ' + t.startAt + '–' +
+          (t.startAt + t.seconds) +
+          ' sec. Play to inspect.'
+        );
 
       } catch (e) {
-
-        get(row, 'shot-status').textContent =
-          e.message;
+        tell(msg, e.message);
       }
-    };
-
-    get(row, 'render').onclick = () => {
-      renderShot(row);
     };
 
     choices();
   }
 
-  async function renderShot(row) {
+  async function generate(r) {
+    const msg = g(r, 'message');
 
-    if (
-      busy ||
-      !session ||
-      kind !== 'video'
-    ) return;
+    if (busy || !session || kind !== 'video') {
+      tell(msg, 'Select AI Video and wait for other work to finish.');
+      return;
+    }
 
-    const msg = get(row, 'shot-status');
-
-    const s = {
-
-      type: get(row, 'type').value,
-
-      subject: clean(
-        get(row, 'subject').value
-      ),
-
-      action: clean(
-        get(row, 'action').value
-      ),
-
-      seconds: Number(
-        get(row, 'seconds').value
-      ),
-
-      dialogue: clean(
-        get(row, 'dialogue').value
-      ),
-
-      speaker: get(row, 'voice').value,
-
-      effect: get(row, 'effect').value,
-
-      file: get(row, 'file').files[0],
-
-      referenceId: get(row, 'still').value
-    };
+    const type = g(r, 'type').value;
+    const subject = clean(g(r, 'subject').value);
+    const action = clean(g(r, 'action').value);
+    const common = clean(q('common').value);
+    const seconds = Number(g(r, 'seconds').value);
+    const dialogue = clean(g(r, 'dialogue').value);
 
     let prompt;
 
     try {
-
       if (!config.reference) {
-
         throw Error(
-          'Connect the Hugging Face reference video engine first.'
+          'Hugging Face reference video engine is not connected.'
         );
       }
 
-      if (s.dialogue && !config.movie) {
-
-        throw Error(
-          'Connect Cloudflare voice first.'
-        );
+      if (dialogue && !config.movie) {
+        throw Error('Connect Cloudflare voice first.');
       }
 
-      prompt = validateShot(
-        s,
-        clean(q('[data-film-common]').value)
+      if (!common || !subject || !action) {
+        throw Error('Enter shared setting, character/focus and action.');
+      }
+
+      if (type === 'speaker' && !dialogue) {
+        throw Error('Enter the speaking character’s dialogue.');
+      }
+
+      if (type !== 'speaker' && dialogue) {
+        throw Error('Only speaking close-ups can have dialogue.');
+      }
+
+      if (
+        dialogue.length > seconds * 12 ||
+        dialogue.split(/\s+/).filter(Boolean).length > seconds * 2
+      ) {
+        throw Error('Shorten dialogue or select eight seconds.');
+      }
+
+      if (
+        !g(r, 'file').files[0] &&
+        !g(r, 'still').value &&
+        !q('master-file').files[0] &&
+        !q('master-id').value
+      ) {
+        throw Error('Choose a master or shot-specific reference still.');
+      }
+
+      prompt = promptFor(
+        common,
+        type,
+        subject,
+        action,
+        clean(q('avoid').value)
       );
 
     } catch (e) {
-
-      msg.textContent = e.message;
-
+      tell(msg, e.message);
       return;
     }
 
-    if (!confirm(
-      'Generate one ' + s.seconds +
-      '-second AI shot? This uses cloud quota.'
-    )) return;
+    if (
+      !confirm(
+        'Generate one ' + seconds +
+        '-second shot? This uses cloud quota. Existing clips will be kept.'
+      )
+    ) return;
 
     const run = epoch;
 
     const title =
-      (clean(q('[data-film-title]').value) ||
-        'Film') +
-      ' - Shot ' +
-      (getRows().indexOf(row) + 1);
+      (clean(q('title').value) || 'Film') +
+      ' - Shot ' + (all().indexOf(r) + 1);
 
     busy = true;
-
     mode();
 
-    msg.textContent =
-      'Preparing reference and generating cinematic shot. Keep this tab open.';
+    tell(msg, 'Preparing reference and generating. Keep this tab open.');
 
     try {
+      const ref = await reference(r);
 
-      const reference = s.file
+      if (!session || run !== epoch) return;
 
-        ? await encodeReference(s.file)
-
-        : (await api('reference_frame', {
-
-          id: s.referenceId,
-
-          at: 0
-
-        })).reference;
-
-      if (
-        !session ||
-        run !== epoch
-      ) return;
-
-      const project = await api('generate', {
-
+      const p = await api('generate', {
         kind: 'video',
-
         filmShot: true,
-
         title,
-
         prompt,
-
-        reference,
-
-        seconds: s.seconds,
-
-        aspectRatio: q('[data-film-ratio]').value,
-
-        speaker: s.speaker,
-
-        dialogue: s.dialogue,
-
-        effect: s.effect,
-
+        reference: ref,
+        seconds,
+        aspectRatio: q('ratio').value,
+        dialogue,
+        speaker: g(r, 'voice').value,
+        effect: g(r, 'effect').value,
         captionMode: 'line',
-
-        subtitles: !!s.dialogue,
-
-        satire: q('[data-film-satire]').checked
-
+        subtitles: !!dialogue,
+        satire: q('satire').checked
       });
 
-      if (
-        !session ||
-        run !== epoch
-      ) return;
+      if (!session || run !== epoch) return;
 
-      msg.textContent =
-        'Shot saved. Refreshing your library...';
+      tell(msg, 'Shot saved. Refreshing library…');
 
       try {
-
         await list();
-
-      } catch (e) {
-
-        msg.textContent =
-          'Shot saved, but library refresh failed. Reload before assembling.';
-
+      } catch {
+        tell(msg, 'Shot saved; reload the library to select it.');
         return;
       }
 
-      if (
-        !session ||
-        run !== epoch
-      ) return;
+      if (!session || run !== epoch) return;
 
-      get(row, 'clip').value = project.id;
+      g(r, 'clip').value = p.id;
+      g(r, 'start').value = 0;
+      g(r, 'end').value = seconds;
 
-      msg.textContent =
-        'Shot saved. Preview the face, expression, sound and timing before assembling.';
+      hideMedia(g(r, 'player'));
+
+      tell(msg, 'Shot saved. Preview and trim before assembling.');
 
     } catch (e) {
-
-      msg.textContent =
-        'Shot error: ' + e.message;
+      if (run === epoch) {
+        tell(msg, 'Shot error: ' + e.message);
+      }
 
     } finally {
-
       busy = false;
-
       mode();
     }
   }
 
-  q('[data-add-shot]').onclick = () => {
+  q('master-preview').onclick = async () => {
+    if (!session || busy) return;
 
-    if (!busy) {
+    const run = epoch;
 
-      addShot({
-        type: 'speaker',
-        seconds: 8
-      });
+    try {
+      const ref = await master();
+
+      if (session && run === epoch) {
+        q('master-img').src = ref;
+        q('master-img').hidden = false;
+
+        tell(q('master-status'), 'Master still ready.');
+      }
+
+    } catch (e) {
+      if (run === epoch) {
+        tell(q('master-status'), e.message);
+      }
     }
   };
 
-  q('[data-example]').onclick = () => {
+  for (const k of ['master-file', 'master-id']) {
+    q(k).onchange = () => {
+      hideMedia(q('master-img'));
 
+      all().forEach(r => {
+        hideMedia(g(r, 'ref-image'));
+      });
+    };
+  }
+
+  q('add').onclick = () => {
+    if (!busy) {
+      addShot({ type: 'speaker', seconds: 8 });
+    }
+  };
+
+  q('example').onclick = () => {
     if (busy) return;
 
     if (
-      getRows().some(r =>
-        get(r, 'action').value ||
-        get(r, 'clip').value
-      ) &&
-
-      !confirm(
-        'Replace this shot plan? Saved media will not be deleted.'
-      )
-
+      all().some(r => g(r, 'action').value || g(r, 'clip').value) &&
+      !confirm('Replace this shot plan? Saved media will remain.')
     ) return;
 
     rows.replaceChildren();
 
-    q('[data-film-title]').value =
-      'The diplomatic meeting';
+    q('title').value = 'No Deal, Then War!';
 
-    q('[data-film-common]').value =
-      'Fictional political comedy. A luxurious diplomatic boardroom, long dark wooden table, South African and Russian flags, several formally dressed delegates seated on both sides, notebooks and microphones. Same room, wardrobe, seating positions, warm daylight and realistic cinematic lighting across all shots.';
+    q('common').value =
+      'Fictional political comedy. Luxurious diplomatic boardroom, polished dark table, flags, microphones and formally dressed delegates. Cyril Ramaphosa on left, Vladimir Putin on right. Same suits, faces, furniture and warm daylight.';
 
-    q('[data-film-satire]').checked = true;
-
-    // SCENE 1 — ESTABLISHING SHOT
+    q('satire').checked = true;
 
     addShot({
-
-      type: 'wide',
-
-      subject: 'Both presidents and delegates',
-
-      action:
-        'Wide view of the entire table. Delegates sit silently. Tense atmosphere.',
-
-      seconds: 5
-
-    });
-
-    // SCENE 2 — PUTIN SPEAKING
-
-    addShot({
-
       type: 'speaker',
-
       subject: 'Vladimir Putin',
-
-      action:
-        'He looks sternly toward Ramaphosa, raises his hand and strikes the table once, then speaks.',
-
-      seconds: 8,
-
-      dialogue:
-        'Mr Ramaphosa, Russia declares war on South Africa!',
-
-      voice: 'orion',
-
-      effect: 'bang'
-
-    });
-
-    // SCENE 3 — RAMAPHOSA SPEAKING
-
-    addShot({
-
-      type: 'speaker',
-
-      subject: 'Cyril Ramaphosa',
-
-      action:
-        'He remains calm, looks toward Putin and asks with a serious expression.',
-
-      seconds: 8,
-
-      dialogue:
-        'Eish, can you lend us some weapons first?',
-
-      voice: 'angus'
-
-    });
-
-    // SCENE 4 — REACTION SHOT
-
-    addShot({
-
-      type: 'reaction',
-
-      subject: 'Vladimir Putin',
-
-      action:
-        'He stares in disbelief, pauses silently and slowly lowers his pen.',
-
+      action: 'He looks sternly at Ramaphosa, strikes the table once and speaks.',
       seconds: 5,
-
-      effect: 'pen'
-
+      dialogue: "No deal, Mr President! Then it's war!",
+      voice: 'orion',
+      effect: 'bang'
     });
 
-    status(
-      'Example loaded. Choose a matching reference still for each shot, then generate one at a time.'
+    addShot({
+      type: 'speaker',
+      subject: 'Cyril Ramaphosa',
+      action: 'He rises and pleads with watery eyes, hands raised.',
+      seconds: 8,
+      dialogue: 'Please, I have one request. Can you borrow us some weapons?',
+      voice: 'angus'
+    });
+
+    addShot({
+      type: 'wide',
+      subject: 'All board members',
+      action: 'Delegates burst into laughter while Putin stares in disbelief.',
+      seconds: 5,
+      effect: 'laugh'
+    });
+
+    addShot({
+      type: 'speaker',
+      subject: 'Cyril Ramaphosa',
+      action: 'He wipes a tear and looks defeated as he delivers the punchline.',
+      seconds: 5,
+      dialogue: "It's chaiii!",
+      voice: 'angus'
+    });
+
+    tell(
+      q('status'),
+      'Choose matching reference stills, then generate and preview one shot at a time.'
     );
   };
 
-  q('[data-film-assemble]').onclick = async () => {
-
+  q('assemble').onclick = async () => {
     if (busy || !session) return;
 
-    const scenes = getRows().map(row => ({
+    const msg = q('status');
 
-      id: get(row, 'clip').value,
+    let scenes;
 
-      seconds: Number(
-        get(row, 'seconds').value
-      ),
+    try {
+      scenes = all().map(r => ({
+        id: g(r, 'clip').value,
+        ...trim(r),
+        dialogue: '',
+        motion: 'freeze'
+      }));
 
-      startAt: 0,
+      if (
+        !scenes.length ||
+        scenes.some(s => !s.id) ||
+        scenes.reduce((n, s) => n + s.seconds, 0) > 60
+      ) {
+        throw Error('Select all clips and keep scenes under 60 seconds.');
+      }
 
-      dialogue: '',
+      if (!config.movie) {
+        throw Error('Movie rendering engine is not connected.');
+      }
 
-      motion: 'freeze',
-
-      speaker: get(row, 'voice').value
-
-    }));
-
-    if (
-      !scenes.length ||
-      scenes.some(s => !s.id) ||
-      scenes.reduce((n, s) => n + s.seconds, 0) > 60
-    ) return;
-
-    if (!config.movie) {
-
-      status(
-        'Movie rendering engine is not configured.'
-      );
-
+    } catch (e) {
+      tell(msg, e.message);
       return;
     }
 
-    if (!confirm(
-      'Assemble ' + scenes.length +
-      ' saved shots with straight cuts and one logo outro? No new video generation request is made.'
-    )) return;
+    if (
+      !confirm(
+        'Assemble trimmed footage with one logo outro? Review dialogue for cuts. No new AI video request.'
+      )
+    ) return;
 
     const run = epoch;
 
     busy = true;
-
     mode();
 
-    status(
-      'Rendering your cinematic movie. Keep this tab open.'
-    );
+    tell(msg, 'Rendering movie. Keep this tab open.');
 
     try {
-
       await api('movie', {
-
-        title:
-          clean(q('[data-film-title]').value) ||
-          'Film Director movie',
-
+        title: clean(q('title').value) || 'Film Director movie',
         scenes,
-
-        aspectRatio:
-          q('[data-film-ratio]').value,
-
+        aspectRatio: q('ratio').value,
+        satire: q('satire').checked,
         subtitles: false,
-
-        satire:
-          q('[data-film-satire]').checked,
-
         music: false,
-
         transition: 'cut'
-
       });
 
-      if (
-        !session ||
-        epoch !== run
-      ) return;
+      if (!session || run !== epoch) return;
 
-      status(
-        'Movie saved. Download it from your project library.'
-      );
+      tell(msg, 'Movie saved to your library.');
 
       try {
-
         await list();
-
-      } catch (e) {
-
-        status(
-          'Movie saved, but refresh failed. Reload to find it in your library.'
-        );
+      } catch {
+        tell(msg, 'Movie saved. Reload your library.');
       }
 
     } catch (e) {
-
-      status(
-        'Assembly error: ' +
-        e.message +
-        ' — your individual clips remain saved.'
-      );
+      if (run === epoch) {
+        tell(
+          msg,
+          'Assembly error: ' + e.message +
+          '. Original clips remain saved.'
+        );
+      }
 
     } finally {
-
       busy = false;
-
       mode();
     }
   };
 
-  const previousList = list;
+  const priorList = list;
 
   list = async function (...args) {
-
-    const result =
-      await previousList.apply(this, args);
-
+    const result = await priorList.apply(this, args);
     choices();
-
     return result;
   };
 
-  const previousMode = mode;
+  const priorMode = mode;
 
   mode = function (...args) {
+    const result = priorMode.apply(this, args);
 
-    const result =
-      previousMode.apply(this, args);
+    panel.hidden = kind !== 'video' || !session;
 
-    panel.hidden =
-      kind !== 'video' ||
-      !session;
-
-    for (const el of panel.querySelectorAll(
-      'input,button,select,textarea'
-    )) {
-
-      el.disabled = busy;
+    for (
+      const e of panel.querySelectorAll(
+        'input,button,select,textarea'
+      )
+    ) {
+      e.disabled = busy;
     }
 
     refresh();
@@ -1126,27 +964,33 @@
     return result;
   };
 
-  document
-    .getElementById('logout')
-    .addEventListener('click', () => {
+  document.getElementById('logout').addEventListener('click', () => {
+    epoch++;
 
-      epoch++;
+    panel.hidden = true;
 
-      panel.hidden = true;
+    rows.replaceChildren();
 
-      rows.replaceChildren();
+    q('title').value = '';
+    q('common').value = '';
+    q('avoid').value = '';
+    q('master-file').value = '';
 
-      q('[data-film-title]').value = '';
+    q('master-id').replaceChildren(
+      new Option('Choose a saved still', '')
+    );
 
-      q('[data-film-common]').value = '';
+    q('satire').checked = true;
 
-      status('');
+    hideMedia(q('master-img'));
 
-      addShot();
-    });
+    tell(q('master-status'), '');
+    tell(q('status'), '');
+
+    addShot();
+  });
 
   addShot();
 
   panel.hidden = true;
-
 })();
