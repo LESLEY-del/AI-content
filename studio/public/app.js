@@ -1,5 +1,4 @@
 const $ = id => document.getElementById(id);
-
 let session = null;
 let config = {};
 let kind = 'image';
@@ -14,37 +13,24 @@ function notice(message) {
 }
 
 async function api(action, body, retry = true) {
-  const response = await fetch(
-    '/api/studio?action=' + action,
-    {
-      cache: 'no-store',
-
-      signal: AbortSignal.timeout(
-        ['generate', 'movie'].includes(action)
-          ? 295000
-          : 20000
-      ),
-
-      method: body === undefined ? 'GET' : 'POST',
-
-      headers: {
-        'Content-Type': 'application/json',
-
-        ...(session
-          ? {
-              Authorization:
-                'Bearer ' + session.access_token
-            }
-          : {})
-      },
-
-      ...(body === undefined
-        ? {}
-        : {
-            body: JSON.stringify(body)
-          })
-    }
-  );
+  const response = await fetch('/api/studio?action=' + action, {
+    cache: 'no-store',
+    signal: AbortSignal.timeout(
+      ['generate', 'movie'].includes(action)
+        ? 295000
+        : action === 'audio_preview' ? 110000 : 20000
+    ),
+    method: body === undefined ? 'GET' : 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(session ? {
+        Authorization: 'Bearer ' + session.access_token
+      } : {})
+    },
+    ...(body === undefined ? {} : {
+      body: JSON.stringify(body)
+    })
+  });
 
   let result;
 
@@ -64,56 +50,38 @@ async function api(action, body, retry = true) {
     action !== 'refresh'
   ) {
     try {
-      session = await api(
-        'refresh',
-        {
-          refresh_token: session.refresh_token
-        },
-        false
-      );
+      session = await api('refresh', {
+        refresh_token: session.refresh_token
+      }, false);
 
       return api(action, body, false);
-
     } catch {
       signOut();
-
-      throw new Error(
-        'Session expired. Please sign in again.'
-      );
+      throw new Error('Session expired. Please sign in again.');
     }
   }
 
   if (!response.ok) {
-    throw new Error(
-      result.error ||
-      'Server error: ' + response.status
-    );
+    throw new Error(result.error || 'Server error: ' + response.status);
   }
 
   return result;
 }
 
-// Sign out
 function signOut() {
   session = null;
-
   $('studio').hidden = true;
   $('auth').hidden = false;
   $('logout').hidden = true;
-
   $('projects').replaceChildren();
-
   savedProjects = [];
-
   $('sceneRows').replaceChildren();
-
   refreshReferenceChoices();
   clearReferencePreview();
-
   $('referenceFile').value = '';
+  clearAudioPreview();
 
   signingIn = false;
-
   loginButton.disabled = false;
   loginButton.textContent = 'Sign in →';
 
@@ -122,48 +90,38 @@ function signOut() {
 
 $('logout').onclick = signOut;
 
-// Generation modes
 function mode() {
   if ($('referenceOptions')) {
     $('referenceOptions').hidden = kind !== 'video';
   }
 
-  const available =
-    kind === 'movie'
-      ? config.movie
-      : kind === 'video'
-        ? config.video
-        : config.image;
+  const available = kind === 'movie'
+    ? config.movie
+    : kind === 'video'
+      ? config.video
+      : config.image;
 
   $('engine').textContent = available
     ? 'Cloud engine configured.'
-    : 'Engine not configured: ' +
-      (
-        kind === 'video'
-          ? 'add HF_TOKEN to this Vercel production deployment.'
-          : 'check Cloudflare variables.'
-      );
+    : 'Engine not configured: ' + (
+      kind === 'video'
+        ? 'add HF_TOKEN to this Vercel production deployment.'
+        : 'check Cloudflare variables.'
+    );
 
   $('modeTitle').textContent =
-    kind === 'movie'
-      ? 'Create a longer movie'
-      : kind === 'cartoon'
-        ? 'Create cartoon artwork'
-        : kind === 'video'
-          ? 'Generate an AI video clip'
-          : 'Generate an image';
+    kind === 'movie' ? 'Create a longer movie' :
+    kind === 'cartoon' ? 'Create cartoon artwork' :
+    kind === 'video' ? 'Generate an AI video clip' :
+    'Generate an image';
 
   $('generate').hidden = kind === 'movie';
   $('clipSatire').hidden = kind !== 'video';
   $('movieForm').hidden = kind !== 'movie';
-
   $('generateBtn').disabled = busy;
   $('movieBtn').disabled = busy;
 
-  if (
-    kind === 'movie' &&
-    !$('sceneRows').children.length
-  ) {
+  if (kind === 'movie' && !$('sceneRows').children.length) {
     addScene();
   }
 
@@ -177,62 +135,42 @@ function mode() {
 
 $('modes').onclick = event => {
   const button = event.target.closest('button');
-
   if (!button) return;
-
   kind = button.dataset.kind;
-
   mode();
 };
 
-// Never permanently lock the sign-in button
 loginButton.disabled = false;
 loginButton.removeAttribute('disabled');
 loginButton.style.pointerEvents = 'auto';
 loginButton.style.cursor = 'pointer';
 
-// Authentication
 $('login').onsubmit = async event => {
   event.preventDefault();
 
   if (signingIn) return;
 
   const form = event.target;
+  const credentials = Object.fromEntries(new FormData(form));
 
-  const credentials = Object.fromEntries(
-    new FormData(form)
-  );
-
-  credentials.email =
-    String(credentials.email || '').trim();
+  credentials.email = String(credentials.email || '').trim();
 
   if (!credentials.email || !credentials.password) {
-    $('setup').textContent =
-      'Please enter your email and password.';
-
+    $('setup').textContent = 'Please enter your email and password.';
     return;
   }
 
   signingIn = true;
-
   loginButton.disabled = true;
   loginButton.textContent = 'Signing in...';
-
-  $('setup').textContent =
-    'Connecting to Supabase...';
-
+  $('setup').textContent = 'Connecting to Supabase...';
   notice('');
 
   try {
-    const result = await api(
-      'login',
-      credentials
-    );
+    const result = await api('login', credentials);
 
     if (!result.access_token) {
-      throw new Error(
-        'Login failed: no session was returned.'
-      );
+      throw new Error('Login failed: no session was returned.');
     }
 
     session = result;
@@ -242,7 +180,6 @@ $('login').onsubmit = async event => {
     $('auth').hidden = true;
     $('studio').hidden = false;
     $('logout').hidden = false;
-
     $('setup').textContent = '';
 
     notice('Signed in successfully.');
@@ -252,39 +189,27 @@ $('login').onsubmit = async event => {
     try {
       await list();
     } catch (error) {
-      notice(
-        'Signed in, but projects could not load: ' +
-        error.message
-      );
+      notice('Signed in, but projects could not load: ' + error.message);
     }
-
   } catch (error) {
     session = null;
 
-    const message =
-      error.name === 'TimeoutError'
-        ? 'Login timed out. Please try again.'
-        : error.message;
+    const message = error.name === 'TimeoutError'
+      ? 'Login timed out. Please try again.'
+      : error.message;
 
-    $('setup').textContent =
-      'Login error: ' + message;
-
+    $('setup').textContent = 'Login error: ' + message;
     notice('Login error: ' + message);
-
   } finally {
     signingIn = false;
-
     loginButton.disabled = false;
     loginButton.removeAttribute('disabled');
-
     loginButton.textContent = 'Sign in →';
-
     loginButton.style.pointerEvents = 'auto';
     loginButton.style.cursor = 'pointer';
   }
 };
 
-// Generate an image, cartoon or video
 $('generate').onsubmit = async event => {
   event.preventDefault();
 
@@ -295,29 +220,22 @@ $('generate').onsubmit = async event => {
     return;
   }
 
-  const available =
-    kind === 'video'
-      ? config.video
-      : config.image;
+  const available = kind === 'video'
+    ? config.video
+    : config.image;
 
   if (!available) {
     notice(
       'Engine is missing configuration. ' +
-      (
-        kind === 'video'
-          ? 'Add HF_TOKEN to Production in Vercel, then redeploy and refresh.'
-          : 'Check Cloudflare variables.'
-      )
+      (kind === 'video'
+        ? 'Add HF_TOKEN to Production in Vercel, then redeploy and refresh.'
+        : 'Check Cloudflare variables.')
     );
-
     return;
   }
 
   const form = event.target;
-
-  const data = Object.fromEntries(
-    new FormData(form)
-  );
+  const data = Object.fromEntries(new FormData(form));
 
   if (!String(data.prompt || '').trim()) {
     notice('Please enter a description.');
@@ -325,44 +243,25 @@ $('generate').onsubmit = async event => {
   }
 
   busy = true;
-
   mode();
 
-  $('generateBtn').textContent =
-    'Generating...';
+  $('generateBtn').textContent = 'Generating...';
 
-  notice(
-    'Generating your creation in the cloud. Please wait.'
-  );
+  notice('Generating your creation in the cloud. Please wait.');
 
   try {
-    const referenceFile =
-      $('referenceFile')?.files[0];
+    const referenceFile = $('referenceFile')?.files[0];
 
-    let reference;
-
-    if (kind === 'video') {
-      if (referenceFile) {
-        reference = await encodeReference(referenceFile);
-
-      } else if ($('savedReference').value) {
-        const result = await api(
-          'reference_frame',
-          {
+    const reference = kind === 'video' && referenceFile
+      ? await encodeReference(referenceFile)
+      : kind === 'video' && $('savedReference').value
+        ? (await api('reference_frame', {
             id: $('savedReference').value,
             at: Number($('referenceTime').value)
-          }
-        );
+          })).reference
+        : undefined;
 
-        reference = result.reference;
-      }
-    }
-
-    if (
-      kind === 'video' &&
-      reference &&
-      !config.reference
-    ) {
+    if (kind === 'video' && reference && !config.reference) {
       throw new Error(
         'Reference animation requires the updated Hugging Face integration.'
       );
@@ -370,7 +269,7 @@ $('generate').onsubmit = async event => {
 
     delete data.referenceFile;
 
-    await api('generate', {
+    const created = await api('generate', {
       ...data,
       subtitles: form.elements.subtitles.checked,
       kind,
@@ -378,27 +277,23 @@ $('generate').onsubmit = async event => {
     });
 
     notice(
-      'Generation completed and saved to your private library.'
+      'Generation completed and saved to your private library.' +
+      (created.captionTiming === 'estimated'
+        ? ' Caption timing is estimated.'
+        : '')
     );
 
     await list();
 
   } catch (error) {
-    notice(
-      'Generation error: ' + error.message
-    );
-
+    notice('Generation error: ' + error.message);
   } finally {
     busy = false;
-
-    $('generateBtn').textContent =
-      '✦ Generate';
-
+    $('generateBtn').textContent = '✦ Generate';
     mode();
   }
 };
 
-// Load user projects
 async function list() {
   const items = await api('list');
 
@@ -408,16 +303,13 @@ async function list() {
   refreshSceneChoices();
 
   const totalBytes = items.reduce(
-    (sum, project) =>
-      sum + Number(project.bytes || 0),
+    (sum, project) => sum + Number(project.bytes || 0),
     0
   );
 
   $('stats').textContent =
-    items.length +
-    ' projects · ' +
-    (totalBytes / 1000000).toFixed(1) +
-    ' MB stored';
+    items.length + ' projects · ' +
+    (totalBytes / 1000000).toFixed(1) + ' MB stored';
 
   $('projects').replaceChildren();
 
@@ -428,33 +320,25 @@ async function list() {
       'No creations yet. Generate your first image or cartoon.';
 
     $('projects').append(empty);
-
     return;
   }
 
   for (const project of items) {
     const card = document.createElement('article');
-
     card.className = 'project';
 
     const title = document.createElement('strong');
-
     title.textContent = project.title;
 
     const details = document.createElement('p');
 
     details.textContent =
-      project.kind +
-      ' · ' +
-      (
-        Number(project.bytes || 0) /
-        1000000
-      ).toFixed(2) +
+      project.kind + ' · ' +
+      (Number(project.bytes || 0) / 1000000).toFixed(2) +
       ' MB · ' +
       new Date(project.created_at).toLocaleDateString();
 
     const actions = document.createElement('div');
-
     actions.className = 'actions';
 
     const availableActions = [
@@ -492,7 +376,6 @@ async function list() {
 
           if (action === 'delete') {
             await list();
-
             notice('Project deleted successfully.');
 
           } else if (action === 'download') {
@@ -503,7 +386,6 @@ async function list() {
             link.download = '';
 
             document.body.append(link);
-
             link.click();
             link.remove();
 
@@ -515,9 +397,7 @@ async function list() {
             card.querySelector('img,video')?.remove();
 
             const media = document.createElement(
-              project.kind === 'video'
-                ? 'video'
-                : 'img'
+              project.kind === 'video' ? 'video' : 'img'
             );
 
             media.src = result.url;
@@ -534,10 +414,7 @@ async function list() {
           }
 
         } catch (error) {
-          notice(
-            'Project error: ' + error.message
-          );
-
+          notice('Project error: ' + error.message);
         } finally {
           button.disabled = false;
         }
@@ -552,7 +429,6 @@ async function list() {
   }
 }
 
-// Check configuration
 async function checkConfiguration() {
   try {
     config = await api('config');
@@ -560,14 +436,9 @@ async function checkConfiguration() {
     if (session) mode();
 
     if (!signingIn && !session) {
-      if (config.configured) {
-        $('setup').textContent =
-          'Sign in with your registered email and password.';
-
-      } else {
-        $('setup').textContent =
-          'Server configuration is missing. You can attempt to sign in to see the error.';
-      }
+      $('setup').textContent = config.configured
+        ? 'Sign in with your registered email and password.'
+        : 'Server configuration is missing. You can attempt to sign in to see the error.';
     }
 
   } catch (error) {
@@ -580,14 +451,69 @@ async function checkConfiguration() {
     if (!signingIn) {
       loginButton.disabled = false;
       loginButton.removeAttribute('disabled');
-
       loginButton.style.pointerEvents = 'auto';
       loginButton.style.cursor = 'pointer';
     }
   }
 }
 
-// V6: Scene continuity
+function clearAudioPreview() {
+  const audio = $('audioPreview');
+
+  audio.pause();
+  audio.removeAttribute('src');
+  audio.load();
+  audio.hidden = true;
+
+  $('audioPreviewStatus').textContent =
+    'Voice preview uses Cloudflare voice quota; an effect-only preview uses no AI quota.';
+}
+
+$('previewAudio').onclick = async () => {
+  if (busy || !session) return;
+
+  const form = $('generate');
+  const data = Object.fromEntries(new FormData(form));
+
+  clearAudioPreview();
+
+  const button = $('previewAudio');
+
+  busy = true;
+
+  mode();
+
+  button.disabled = true;
+
+  $('audioPreviewStatus').textContent = 'Preparing audio preview…';
+
+  try {
+    const result = await api('audio_preview', {
+      seconds: data.seconds,
+      dialogue: data.dialogue,
+      speaker: data.speaker,
+      effect: data.effect,
+      effectAt: data.effectAt
+    });
+
+    if (!session) return;
+
+    $('audioPreview').src = result.audio;
+    $('audioPreview').hidden = false;
+
+    $('audioPreviewStatus').textContent =
+      'Press play to hear the preview. Generating video will synthesize the voice again.';
+
+  } catch (e) {
+    $('audioPreviewStatus').textContent = e.message;
+
+  } finally {
+    busy = false;
+    button.disabled = false;
+    mode();
+  }
+};
+
 function clearReferencePreview() {
   const preview = $('referencePreview');
 
@@ -602,17 +528,10 @@ function refreshReferenceChoices() {
   const select = $('savedReference');
   const old = select.value;
 
-  select.replaceChildren(
-    new Option('None', '')
-  );
+  select.replaceChildren(new Option('None', ''));
 
   for (const p of savedProjects) {
-    select.add(
-      new Option(
-        p.title + ' (' + p.kind + ')',
-        p.id
-      )
-    );
+    select.add(new Option(p.title + ' (' + p.kind + ')', p.id));
   }
 
   if (savedProjects.some(p => p.id === old)) {
@@ -630,18 +549,14 @@ $('savedReference').onchange = () => {
   }
 };
 
-$('referenceTime').oninput =
-  clearReferencePreview;
+$('referenceTime').oninput = clearReferencePreview;
 
-$('referenceFile').addEventListener(
-  'change',
-  () => {
-    if ($('referenceFile').files.length) {
-      $('savedReference').value = '';
-      clearReferencePreview();
-    }
+$('referenceFile').addEventListener('change', () => {
+  if ($('referenceFile').files.length) {
+    $('savedReference').value = '';
+    clearReferencePreview();
   }
-);
+});
 
 $('previewReference').onclick = async () => {
   if (busy || !session) return;
@@ -650,9 +565,7 @@ $('previewReference').onclick = async () => {
   const at = Number($('referenceTime').value);
 
   if (!id) {
-    $('referenceStatus').textContent =
-      'Select a saved image or clip.';
-
+    $('referenceStatus').textContent = 'Select a saved image or clip.';
     return;
   }
 
@@ -662,18 +575,13 @@ $('previewReference').onclick = async () => {
   button.disabled = true;
 
   try {
-    const result = await api(
-      'reference_frame',
-      { id, at }
-    );
+    const result = await api('reference_frame', { id, at });
 
     if (
       session !== owner ||
       $('savedReference').value !== id ||
       Number($('referenceTime').value) !== at
-    ) {
-      return;
-    }
+    ) return;
 
     $('referencePreview').src = result.reference;
     $('referencePreview').hidden = false;
@@ -683,31 +591,19 @@ $('previewReference').onclick = async () => {
 
   } catch (e) {
     $('referenceStatus').textContent = e.message;
-
   } finally {
     button.disabled = false;
   }
 };
 
-// Movie Maker
 function refreshSceneChoices() {
-  for (
-    const select of
-    $('sceneRows').querySelectorAll('select[data-project]')
-  ) {
+  for (const select of $('sceneRows').querySelectorAll('select[data-project]')) {
     const old = select.value;
 
-    select.replaceChildren(
-      new Option('Choose a saved scene', '')
-    );
+    select.replaceChildren(new Option('Choose a saved scene', ''));
 
     for (const p of savedProjects) {
-      select.add(
-        new Option(
-          p.title + ' (' + p.kind + ')',
-          p.id
-        )
-      );
+      select.add(new Option(p.title + ' (' + p.kind + ')', p.id));
     }
 
     select.value = old;
@@ -715,12 +611,9 @@ function refreshSceneChoices() {
 }
 
 function addScene() {
-  if ($('sceneRows').children.length >= 8) {
-    return;
-  }
+  if ($('sceneRows').children.length >= 8) return;
 
   const row = document.createElement('fieldset');
-
   row.className = 'scene';
 
   row.innerHTML = `
@@ -733,20 +626,14 @@ function addScene() {
     <label>Duration
       <select data-seconds>
         <option>5</option>
+        <option>8</option>
         <option selected>10</option>
         <option>15</option>
       </select>
     </label>
 
     <label>Video start time (seconds)
-      <input
-        data-start
-        type="number"
-        min="0"
-        max="60"
-        step="0.1"
-        value="0"
-      >
+      <input data-start type="number" min="0" max="60" step="0.1" value="0">
     </label>
 
     <label>When footage ends
@@ -757,12 +644,8 @@ function addScene() {
     </label>
 
     <label>Dialogue (optional)
-      <textarea
-        data-dialogue
-        maxlength="180"
-        rows="2"
-        placeholder="Write what the character says"
-      ></textarea>
+      <textarea data-dialogue maxlength="180" rows="2"
+        placeholder="Write what the character says"></textarea>
     </label>
 
     <label>Voice
@@ -774,6 +657,11 @@ function addScene() {
       </select>
     </label>
 
+    <label>Effect starts at (seconds, optional)
+      <input data-effect-at type="number" min="0" max="14.9"
+        step="0.1" placeholder="Automatic">
+    </label>
+
     <label>Sound effect
       <select data-effect>
         <option value="">None</option>
@@ -783,13 +671,10 @@ function addScene() {
       </select>
     </label>
 
-    <button type="button" data-remove>
-      Remove scene
-    </button>
+    <button type="button" data-remove>Remove scene</button>
   `;
 
-  row.querySelector('[data-remove]').onclick =
-    () => row.remove();
+  row.querySelector('[data-remove]').onclick = () => row.remove();
 
   $('sceneRows').append(row);
 
@@ -810,36 +695,18 @@ $('movieForm').onsubmit = async e => {
 
   const form = e.target;
 
-  const scenes = [...$('sceneRows').children].map(
-    row => ({
-      id: row.querySelector('[data-project]').value,
+  const scenes = [...$('sceneRows').children].map(row => ({
+    id: row.querySelector('[data-project]').value,
+    seconds: Number(row.querySelector('[data-seconds]').value),
+    dialogue: row.querySelector('[data-dialogue]').value,
+    speaker: row.querySelector('[data-speaker]').value,
+    effect: row.querySelector('[data-effect]').value,
+    effectAt: row.querySelector('[data-effect-at]').value,
+    startAt: Number(row.querySelector('[data-start]').value),
+    motion: row.querySelector('[data-motion]').value
+  }));
 
-      seconds: Number(
-        row.querySelector('[data-seconds]').value
-      ),
-
-      dialogue:
-        row.querySelector('[data-dialogue]').value,
-
-      speaker:
-        row.querySelector('[data-speaker]').value,
-
-      effect:
-        row.querySelector('[data-effect]').value,
-
-      startAt: Number(
-        row.querySelector('[data-start]').value
-      ),
-
-      motion:
-        row.querySelector('[data-motion]').value
-    })
-  );
-
-  if (
-    !scenes.length ||
-    scenes.some(s => !s.id)
-  ) {
+  if (!scenes.length || scenes.some(s => !s.id)) {
     notice('Choose at least one saved scene.');
     return;
   }
@@ -853,84 +720,58 @@ $('movieForm').onsubmit = async e => {
   );
 
   try {
-    await api('movie', {
+    const result = await api('movie', {
       title: form.elements.title.value,
       scenes,
       music: form.elements.music.checked,
-      subtitles:
-        form.elements.subtitles?.checked !== false,
-      satire: form.elements.satire.checked
+      subtitles: form.elements.subtitles?.checked !== false,
+      satire: form.elements.satire.checked,
+      captionMode: form.elements.captionMode.value,
+      transition: form.elements.transition.value
     });
 
     await list();
 
     notice(
-      'Movie saved to your private library. Download before deleting.'
+      'Movie saved to your private library. Download before deleting.' +
+      (result.captionTiming === 'estimated'
+        ? ' Some caption timings are estimated.'
+        : '')
     );
 
   } catch (error) {
     notice('Movie error: ' + error.message);
-
   } finally {
     busy = false;
     mode();
   }
 };
 
-// Convert reference photos to JPEG
 async function encodeReference(file) {
   if (
     !['image/jpeg', 'image/png', 'image/webp'].includes(file.type) ||
     file.size > 15000000
   ) {
-    throw new Error(
-      'Choose a JPEG, PNG or WebP image under 15 MB.'
-    );
+    throw new Error('Choose a JPEG, PNG or WebP image under 15 MB.');
   }
 
   const img = await createImageBitmap(file);
 
   try {
-    const scale = Math.min(
-      1,
-      704 / Math.max(img.width, img.height)
-    );
+    const scale = Math.min(1, 704 / Math.max(img.width, img.height));
 
     const canvas = document.createElement('canvas');
 
-    canvas.width = Math.max(
-      1,
-      Math.round(img.width * scale)
-    );
-
-    canvas.height = Math.max(
-      1,
-      Math.round(img.height * scale)
-    );
+    canvas.width = Math.max(1, Math.round(img.width * scale));
+    canvas.height = Math.max(1, Math.round(img.height * scale));
 
     const ctx = canvas.getContext('2d');
 
     ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 
-    ctx.fillRect(
-      0,
-      0,
-      canvas.width,
-      canvas.height
-    );
-
-    ctx.drawImage(
-      img,
-      0,
-      0,
-      canvas.width,
-      canvas.height
-    );
-
-    return canvas.toDataURL(
-      'image/jpeg',
-      0.85
-    );
+    return canvas.toDataURL('image/jpeg', 0.85);
 
   } finally {
     img.close();
