@@ -3,7 +3,6 @@
   const form = document.getElementById('generate');
 
   if (!form) return;
-
   if (document.getElementById('cinemaV5')) return;
 
   const section = document.createElement('section');
@@ -11,20 +10,21 @@
   section.id = 'cinemaV5';
 
   section.style.cssText =
-    'display:grid;gap:12px;margin-top:20px;' +
-    'padding-top:14px;border-top:1px solid #39334d';
+    'display:grid;gap:12px;margin-top:20px;padding-top:14px;border-top:1px solid #39334d';
 
   section.innerHTML = `
-
-    <h3>V5 · Composition &amp; Export</h3>
+    <h3>V7 · Composition &amp; Export</h3>
 
     <label>
       Output format
 
       <select data-ratio>
-
         <option value="16:9">
           16:9 — Landscape (768 × 432)
+        </option>
+
+        <option value="16:9-hd">
+          16:9 — HD export (1280 × 720, upscaled)
         </option>
 
         <option value="9:16">
@@ -38,91 +38,113 @@
         <option value="original">
           Original (704 × 512)
         </option>
-
       </select>
-
     </label>
 
     <small>
-      Output dimensions are exact. Footage is scaled
-      to fit, with padding if necessary; this does
-      not add AI detail.
+      Output dimensions are exact. Footage is scaled to fit,
+      with padding if necessary; this does not add AI detail.
     </small>
 
-    <div
-      data-compose-controls
-      style="display:grid;gap:10px"
-    >
+    <div data-compose-controls style="display:grid;gap:10px">
 
       <label class="check">
-
         <input type="checkbox" data-compose>
-
-        Compose uploaded character portraits
-        into a reference frame
-
+        Compose uploaded character portraits into a reference frame
       </label>
 
       <small>
-        This creates a photo-panel storyboard,
-        not a realistic shared scene.
+        This creates a photo-panel storyboard, not a realistic shared
+        scene. Portraits keep their original backgrounds.
 
-        Portraits keep their original backgrounds.
-
-        A complete scene image uploaded below
-        takes priority.
-
+        A complete scene image uploaded below takes priority.
         Select Full scene in Character Manager.
       </small>
 
       <label>
         Optional background image
 
-        <input
-          type="file"
-          data-backdrop
-          accept="image/jpeg,image/png,image/webp"
-        >
-
+        <input type="file" data-backdrop
+          accept="image/jpeg,image/png,image/webp">
       </label>
 
-      <button
-        type="button"
-        data-preview-button
-      >
+      <button type="button" data-preview-button>
         Preview composition (no AI quota)
       </button>
 
-      <img
-        data-composition
-        hidden
+      <img data-composition hidden
         alt="Combined character reference frame"
-        style="
-          width:100%;
-          max-height:400px;
-          object-fit:contain;
-          border-radius:12px
-        "
-      >
+        style="width:100%;max-height:400px;object-fit:contain;border-radius:12px">
 
     </div>
 
     <small>
       True lip synchronization: not connected.
 
-      AI clips and Movie Maker can include
-      synthetic voice-over audio.
+      AI clips and Movie Maker can include synthetic voice-over audio.
 
-      For continuity, use a saved scene frame
-      below instead of a portrait panel.
+      For continuity, use a saved scene frame below instead of a
+      portrait panel. HD export upscales the generated footage;
+      it does not create new AI detail.
     </small>
 
-    <p
-      data-cinema-status
-      role="status"
-      aria-live="polite"
-    ></p>
+    <div data-sequence hidden
+      style="display:grid;gap:10px;border-top:1px solid #39334d;padding-top:12px">
 
+      <h3>V7 · Multi-scene generator</h3>
+
+      <small>
+        Use the main form below for the common setting and initial reference.
+
+        Enter 2–4 lines here in the format:
+
+        voice | effect | action | dialogue.
+
+        Each line is a separate cloud video request.
+
+        The next clip uses the previous ending frame;
+        identity and motion may still drift.
+
+        Keep the tab open.
+      </small>
+
+      <label>
+        Script and actions
+
+        <textarea data-sequence-text rows="6" maxlength="1800"
+          placeholder="orion | bang | The man on the right looks puzzled | What do you mean?&#10;angus | none | The man on the left smiles | Let me explain."></textarea>
+      </label>
+
+      <small>
+        Voices: angus, orion, asteria, luna.
+
+        Effects: none, bang, pen, laugh.
+
+        Dialogue may be empty.
+
+        Uses the main form's 5- or 8-second clip setting and caption mode.
+
+        Use a complete scene reference, not a portrait collage.
+      </small>
+
+      <label class="check">
+        <input type="checkbox" data-sequence-assemble checked>
+        Assemble the completed clips into one movie
+      </label>
+
+      <button type="button" data-sequence-run>
+        Generate sequence (2–4 separate clips)
+      </button>
+
+      <button type="button" data-sequence-stop hidden>
+        Stop after current clip
+      </button>
+
+      <p data-sequence-status role="status" aria-live="polite"></p>
+
+    </div>
+
+    <p data-cinema-status role="status" aria-live="polite"></p>
   `;
 
   form.before(section);
@@ -135,6 +157,7 @@
 
   const dims = {
     '16:9': [768, 432],
+    '16:9-hd': [768, 432],
     '9:16': [432, 768],
     '1:1': [512, 512],
     original: [704, 512]
@@ -144,13 +167,10 @@
 
     if (
       !file ||
-      !['image/jpeg', 'image/png', 'image/webp']
-        .includes(file.type) ||
+      !['image/jpeg', 'image/png', 'image/webp'].includes(file.type) ||
       file.size > 15000000
     ) {
-      throw Error(
-        'Choose a JPEG, PNG or WebP below 15 MB.'
-      );
+      throw Error('Choose a JPEG, PNG or WebP below 15 MB.');
     }
 
     return createImageBitmap(file);
@@ -158,23 +178,17 @@
 
   function cover(ctx, img, x, y, w, h) {
 
-    const s = Math.max(
-      w / img.width,
-      h / img.height
-    );
+    const s = Math.max(w / img.width, h / img.height);
 
     const sw = w / s;
     const sh = h / s;
 
     ctx.drawImage(
       img,
-
       (img.width - sw) / 2,
       (img.height - sh) / 2,
-
       sw,
       sh,
-
       x,
       y,
       w,
@@ -182,15 +196,11 @@
     );
   }
 
-  // Combine character reference portraits
-
   async function compose() {
 
     const rows = [
-      ...document.querySelectorAll('fieldset')
-    ].filter(
-      row => row.querySelector('input[type="file"]')
-    );
+      ...document.querySelectorAll('#directorPanel fieldset')
+    ].filter(row => row.querySelector('[data-photo]'));
 
     const people = rows.map(row => {
 
@@ -200,30 +210,21 @@
 
       const position =
         row.querySelector('[data-position]') ||
-        [...row.querySelectorAll('select')].find(
-          el => [...el.options].some(
-            o =>
-              o.textContent.trim().toLowerCase() ===
-              'left'
+        [...row.querySelectorAll('select')].find(el =>
+          [...el.options].some(o =>
+            o.textContent.trim().toLowerCase() === 'left'
           )
         );
 
       return {
         file,
-
-        position: String(
-          position?.value || 'center'
-        ).toLowerCase()
+        position: String(position?.value || 'center').toLowerCase()
       };
 
-    }).filter(
-      p => p.file
-    ).slice(0, 4);
+    }).filter(p => p.file).slice(0, 4);
 
     if (people.length < 2) {
-      throw Error(
-        'Upload at least two character portraits.'
-      );
+      throw Error('Upload at least two character portraits.');
     }
 
     const order = {
@@ -233,17 +234,14 @@
       background: 3
     };
 
-    people.sort(
-      (a, b) =>
-        order[a.position] - order[b.position]
+    people.sort((a, b) =>
+      order[a.position] - order[b.position]
     );
 
     const [w, h] =
-      dims[q('[data-ratio]').value] ||
-      dims.original;
+      dims[q('[data-ratio]').value] || dims.original;
 
-    const canvas =
-      document.createElement('canvas');
+    const canvas = document.createElement('canvas');
 
     canvas.width = w;
     canvas.height = h;
@@ -253,8 +251,7 @@
     c.fillStyle = '#222332';
     c.fillRect(0, 0, w, h);
 
-    const back =
-      q('[data-backdrop]').files[0];
+    const back = q('[data-backdrop]').files[0];
 
     if (back) {
 
@@ -265,7 +262,6 @@
         cover(c, i, 0, 0, w, h);
 
         c.fillStyle = 'rgba(0,0,0,.25)';
-
         c.fillRect(0, 0, w, h);
 
       } finally {
@@ -280,67 +276,41 @@
           ? Math.min(2, people.length)
           : Math.min(4, people.length);
 
-    const rowsCount =
-      Math.ceil(people.length / columns);
+    const rowsCount = Math.ceil(people.length / columns);
 
     const margin = 12;
     const gap = 8;
 
     const cw =
-      (w - 2 * margin - (columns - 1) * gap) /
-      columns;
+      (w - 2 * margin - (columns - 1) * gap) / columns;
 
     const ch =
-      (h - 2 * margin - (rowsCount - 1) * gap) /
-      rowsCount;
+      (h - 2 * margin - (rowsCount - 1) * gap) / rowsCount;
 
     for (let n = 0; n < people.length; n++) {
 
-      const i = await bitmap(
-        people[n].file
-      );
+      const i = await bitmap(people[n].file);
 
-      const x =
-        margin + (n % columns) * (cw + gap);
+      const x = margin + (n % columns) * (cw + gap);
 
       const y =
-        margin +
-        Math.floor(n / columns) * (ch + gap);
+        margin + Math.floor(n / columns) * (ch + gap);
 
       try {
 
         c.fillStyle = '#ddd';
-
-        c.fillRect(
-          x - 2,
-          y - 2,
-          cw + 4,
-          ch + 4
-        );
+        c.fillRect(x - 2, y - 2, cw + 4, ch + 4);
 
         c.fillStyle = '#171923';
+        c.fillRect(x, y, cw, ch);
 
-        c.fillRect(
-          x,
-          y,
-          cw,
-          ch
-        );
-
-        const fit = Math.min(
-          cw / i.width,
-          ch / i.height
-        );
+        const fit = Math.min(cw / i.width, ch / i.height);
 
         c.drawImage(
           i,
-
           x + (cw - i.width * fit) / 2,
-
           y + (ch - i.height * fit) / 2,
-
           i.width * fit,
-
           i.height * fit
         );
 
@@ -349,13 +319,8 @@
       }
     }
 
-    return canvas.toDataURL(
-      'image/jpeg',
-      0.86
-    );
+    return canvas.toDataURL('image/jpeg', 0.86);
   }
-
-  // Preview composition
 
   q('[data-preview-button]').onclick = async () => {
 
@@ -366,36 +331,26 @@
       const url = await compose();
 
       q('[data-composition]').src = url;
-
       q('[data-composition]').hidden = false;
 
-      status(
-        'Reference preview ready. No AI credits used.'
-      );
+      status('Reference preview ready. No AI credits used.');
 
     } catch (e) {
+
       status(e.message);
     }
   };
 
   if (typeof api !== 'function') {
 
-    status(
-      'Cinema controls loaded, but generation API is not compatible.'
-    );
+    status('Cinema controls loaded, but generation API is not compatible.');
 
     return;
   }
 
   const previous = api;
 
-  // Add cinematic settings to generation request
-
-  api = async function(
-    action,
-    body,
-    retry = true
-  ) {
+  api = async function(action, body, retry = true) {
 
     if (
       (action === 'generate' && body?.kind === 'video') ||
@@ -404,10 +359,7 @@
 
       const next = {
         ...body,
-
-        aspectRatio:
-          body.aspectRatio ||
-          q('[data-ratio]').value
+        aspectRatio: body.aspectRatio || q('[data-ratio]').value
       };
 
       if (
@@ -418,12 +370,10 @@
 
         const subject =
           document.querySelector('[data-subject]') ||
-
-          [...document.querySelectorAll('select')].find(
-            el =>
-              [...el.options].some(
-                o => /full scene/i.test(o.textContent)
-              )
+          [...document.querySelectorAll('select')].find(el =>
+            [...el.options].some(o =>
+              /full scene/i.test(o.textContent)
+            )
           );
 
         if (
@@ -432,7 +382,6 @@
             subject.selectedOptions[0]?.textContent || ''
           )
         ) {
-
           throw Error(
             'Select Full scene in Character Manager before composing multiple portraits.'
           );
@@ -448,64 +397,345 @@
         next.reference = await compose();
       }
 
-      // Reuse the same object on retry.
-      // Prevent duplicate Director prompts.
-
       if (
         body.aspectRatio &&
         next.reference === body.reference
       ) {
 
-        return previous.call(
-          this,
-          action,
-          body,
-          retry
-        );
+        return previous.call(this, action, body, retry);
       }
 
-      return previous.call(
-        this,
-        action,
-        next,
-        retry
-      );
+      return previous.call(this, action, next, retry);
     }
 
-    return previous.call(
-      this,
-      action,
-      body,
-      retry
+    return previous.call(this, action, body, retry);
+  };
+
+  let sequenceRunning = false;
+  let stopSequence = false;
+
+  const seqStatus = message => {
+
+    q('[data-sequence-status]').textContent = message;
+  };
+
+  q('[data-sequence-stop]').onclick = () => {
+
+    stopSequence = true;
+
+    seqStatus(
+      'Stopping after the in-flight request. Completed clips remain saved.'
     );
   };
 
-  // Display cinema controls only when required
+  q('[data-sequence-run]').onclick = async () => {
+
+    if (busy || !session || kind !== 'video') return;
+
+    if (!config.reference) {
+
+      seqStatus(
+        'Hugging Face reference video engine is not configured.'
+      );
+
+      return;
+    }
+
+    const f = document.getElementById('generate');
+
+    const values = Object.fromEntries(new FormData(f));
+
+    const seconds = Number(values.seconds || 5);
+
+    const ratio = q('[data-ratio]').value;
+
+    const common = String(values.prompt || '').trim();
+
+    let scenes;
+
+    try {
+
+      if (!common) {
+
+        throw Error(
+          'Enter the common scene description in the main form below.'
+        );
+      }
+
+      scenes = q('[data-sequence-text]').value
+        .split(/\r?\n/)
+        .filter(l => l.trim())
+        .map((line, i) => {
+
+          const parts = line.split('|').map(x => x.trim());
+
+          if (parts.length !== 4) {
+
+            throw Error(
+              'Line ' + (i + 1) +
+              ': use voice | effect | action | dialogue.'
+            );
+          }
+
+          const [speaker, effect, action, dialogue] = parts;
+
+          if (
+            !['angus', 'orion', 'asteria', 'luna'].includes(speaker) ||
+            !['none', 'bang', 'pen', 'laugh'].includes(effect) ||
+            !action
+          ) {
+
+            throw Error(
+              'Line ' + (i + 1) +
+              ': invalid voice, effect or empty action.'
+            );
+          }
+
+          if (
+            dialogue.length > seconds * 12 ||
+            dialogue.split(/\s+/).filter(Boolean).length > seconds * 2
+          ) {
+
+            throw Error(
+              'Line ' + (i + 1) +
+              ': shorten dialogue or choose 8 seconds.'
+            );
+          }
+
+          if (common.length + action.length > 850) {
+
+            throw Error(
+              'Shorten the common description or action to leave room for Director settings.'
+            );
+          }
+
+          return {
+            speaker,
+            effect: effect === 'none' ? '' : effect,
+            action,
+            dialogue
+          };
+        });
+
+      if (scenes.length < 2 || scenes.length > 4) {
+
+        throw Error('Enter 2–4 scene lines.');
+      }
+
+      if (scenes.some(s => s.dialogue) && !config.movie) {
+
+        throw Error('Cloudflare voice engine is not configured.');
+      }
+
+      if (
+        !document.getElementById('referenceFile').files[0] &&
+        !document.getElementById('savedReference').value
+      ) {
+
+        throw Error(
+          'Choose a complete scene image or a saved clip as your starting reference below.'
+        );
+      }
+
+    } catch (e) {
+
+      seqStatus(e.message);
+
+      return;
+    }
+
+    if (!confirm(
+      'Generate ' + scenes.length +
+      ' separate AI clips (' + (seconds * scenes.length) +
+      ' seconds)? Each request uses cloud quota. Stop if a quota error appears.'
+    )) return;
+
+    const assemble =
+      q('[data-sequence-assemble]').checked;
+
+    const subtitles = f.elements.subtitles.checked;
+
+    const satire = f.elements.satire.checked;
+
+    const title =
+      String(values.title || 'V7 sequence').slice(0, 75);
+
+    const saved = [];
+
+    sequenceRunning = true;
+    stopSequence = false;
+    busy = true;
+
+    mode();
+
+    try {
+
+      const file =
+        document.getElementById('referenceFile').files[0];
+
+      let reference = file
+        ? await encodeReference(file)
+        : (await api('reference_frame', {
+            id: document.getElementById('savedReference').value,
+            at: Number(document.getElementById('referenceTime').value)
+          })).reference;
+
+      for (const [i, scene] of scenes.entries()) {
+
+        if (stopSequence || !session) break;
+
+        seqStatus(
+          'Generating clip ' + (i + 1) +
+          ' of ' + scenes.length +
+          ' … ' + saved.length + ' already saved.'
+        );
+
+        const project = await api('generate', {
+
+          kind: 'video',
+
+          title: title + ' - Scene ' + (i + 1),
+
+          prompt: common + ' ' + scene.action,
+
+          reference,
+
+          seconds,
+
+          aspectRatio: ratio,
+
+          speaker: scene.speaker,
+
+          dialogue: scene.dialogue,
+
+          effect: scene.effect,
+
+          captionMode: values.captionMode,
+
+          subtitles,
+
+          satire
+        });
+
+        saved.push({
+
+          id: project.id,
+
+          seconds,
+
+          dialogue: '',
+
+          speaker: scene.speaker,
+
+          motion: 'freeze',
+
+          startAt: 0
+        });
+
+        if (stopSequence || !session) break;
+
+        await list();
+
+        if (i < scenes.length - 1) {
+
+          reference = (await api('reference_frame', {
+
+            id: project.id,
+
+            at: seconds - 0.15
+
+          })).reference;
+        }
+      }
+
+      if (
+        !stopSequence &&
+        session &&
+        saved.length === scenes.length &&
+        assemble
+      ) {
+
+        seqStatus(
+          'All clips saved. Assembling their existing voices and captions into one movie …'
+        );
+
+        await api('movie', {
+
+          title,
+
+          scenes: saved,
+
+          aspectRatio: ratio,
+
+          subtitles: false,
+
+          satire,
+
+          music: false,
+
+          transition: 'cut'
+        });
+
+        await list();
+
+        seqStatus(
+          'Finished: ' + saved.length +
+          ' clips and one assembled movie saved.'
+        );
+
+      } else {
+
+        seqStatus(
+          'Finished: ' + saved.length +
+          ' of ' + scenes.length +
+          ' clips saved. You can assemble them in Movie Maker.'
+        );
+      }
+
+    } catch (e) {
+
+      seqStatus(
+        'Stopped after ' + saved.length +
+        ' saved clip(s): ' + e.message +
+        ' — completed clips were kept.'
+      );
+
+    } finally {
+
+      sequenceRunning = false;
+      busy = false;
+
+      mode();
+
+      if (session) {
+        await list().catch(() => {});
+      }
+    }
+  };
 
   function syncCinema() {
 
     const current =
       typeof kind !== 'undefined'
         ? kind
-        : document.querySelector(
-            '#modes .selected'
-          )?.dataset.kind;
+        : document.querySelector('#modes .selected')?.dataset.kind;
 
-    section.hidden =
-      !['video', 'movie'].includes(current);
+    section.hidden = !['video', 'movie'].includes(current);
 
-    q('[data-compose-controls]').hidden =
-      current !== 'video';
+    q('[data-compose-controls]').hidden = current !== 'video';
 
-    for (
-      const el of section.querySelectorAll(
-        'input,select,button'
-      )
-    ) {
+    q('[data-sequence]').hidden = current !== 'video';
 
-      el.disabled =
-        typeof busy !== 'undefined' && busy;
+    for (const el of section.querySelectorAll(
+      'input,select,button,textarea'
+    )) {
+
+      el.disabled = typeof busy !== 'undefined' && busy;
     }
+
+    q('[data-sequence-stop]').hidden = !sequenceRunning;
+
+    q('[data-sequence-stop]').disabled = !sequenceRunning;
   }
 
   if (typeof mode === 'function') {
@@ -514,10 +744,7 @@
 
     mode = function(...args) {
 
-      const result = oldMode.apply(
-        this,
-        args
-      );
+      const result = oldMode.apply(this, args);
 
       syncCinema();
 
@@ -526,28 +753,27 @@
   }
 
   document.getElementById('modes')
-    ?.addEventListener(
-      'click',
-      syncCinema
-    );
+    ?.addEventListener('click', syncCinema);
 
   document.getElementById('logout')
-    ?.addEventListener(
-      'click',
-      () => {
+    ?.addEventListener('click', () => {
 
-        q('[data-backdrop]').value = '';
+      stopSequence = true;
 
-        q('[data-compose]').checked = false;
+      q('[data-sequence-text]').value = '';
 
-        q('[data-composition]')
-          .removeAttribute('src');
+      seqStatus('');
 
-        q('[data-composition]').hidden = true;
+      q('[data-backdrop]').value = '';
 
-        status('');
-      }
-    );
+      q('[data-compose]').checked = false;
+
+      q('[data-composition]').removeAttribute('src');
+
+      q('[data-composition]').hidden = true;
+
+      status('');
+    });
 
   syncCinema();
 
