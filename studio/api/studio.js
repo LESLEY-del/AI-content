@@ -4,16 +4,17 @@ import {
   audioDuration,
   estimatedCues,
   previewAudio,
-  splitForLipSync
+  splitForLipSync,
+  prepareClearVoice
 } from '../lib/movie.mjs';
 
-import { quickEdit } from '../lib/quick-edit.mjs';
-import { renderTimedMovie } from '../lib/timed-movie.mjs';
-import { lipSync } from '../lib/lipsync.mjs';
-import { randomUUID } from 'node:crypto';
+import {quickEdit} from '../lib/quick-edit.mjs';
+import {renderTimedMovie} from '../lib/timed-movie.mjs';
+import {lipSync} from '../lib/lipsync.mjs';
+import {randomUUID} from 'node:crypto';
 
 const fail = (status, message) =>
-  Object.assign(new Error(message), { status });
+  Object.assign(new Error(message), {status});
 
 const env = process.env;
 
@@ -66,12 +67,15 @@ async function hfVideo(
   };
 
   async function hf(path, options = {}) {
-    const r = await fetch(HF_ORIGIN + path, {
-      ...options,
-      headers,
-      signal,
-      redirect: 'error'
-    });
+    const r = await fetch(
+      HF_ORIGIN + path,
+      {
+        ...options,
+        headers,
+        signal,
+        redirect: 'error'
+      }
+    );
 
     if (!r.ok) {
       throw fail(
@@ -115,7 +119,7 @@ async function hfVideo(
 
     form.append(
       'files',
-      new Blob([bytes], { type: 'image/jpeg' }),
+      new Blob([bytes], {type: 'image/jpeg'}),
       'reference.jpg'
     );
 
@@ -146,14 +150,15 @@ async function hfVideo(
       typeof paths?.[0] !== 'string' ||
       !paths[0].startsWith('/')
     ) {
-      throw fail(502, 'Invalid reference upload response.');
+      throw fail(
+        502,
+        'Invalid reference upload response.'
+      );
     }
 
     image = {
       path: paths[0],
-      meta: {
-        _type: 'gradio.FileData'
-      }
+      meta: {_type: 'gradio.FileData'}
     };
   }
 
@@ -244,13 +249,12 @@ async function hfVideo(
   const r = await hf(url.pathname + url.search);
 
   const reader = r.body.getReader();
-
   const chunks = [];
 
   let total = 0;
 
   for (;;) {
-    const { done, value } = await reader.read();
+    const {done, value} = await reader.read();
 
     if (done) break;
 
@@ -285,7 +289,9 @@ async function hfVideo(
 
 export default async function handler(req, res) {
   try {
-    const base = env.SUPABASE_URL?.replace(/\/$/, '');
+    const base =
+      env.SUPABASE_URL?.replace(/\/$/, '');
+
     const key = env.SUPABASE_ANON_KEY;
 
     const action = new URL(
@@ -293,31 +299,26 @@ export default async function handler(req, res) {
       'http://localhost'
     ).searchParams.get('action');
 
-    // Environment configuration
+    // Configuration
 
     if (action === 'config') {
       return json(res, 200, {
         configured: !!(
-          base &&
-          key &&
-          env.OWNER_EMAIL
+          base && key && env.OWNER_EMAIL
         ),
 
         image: !!(
-          env.CF_ACCOUNT_ID &&
-          env.CF_AI_TOKEN
+          env.CF_ACCOUNT_ID && env.CF_AI_TOKEN
         ),
 
         video: !!(
-          env.HF_TOKEN ||
-          env.VIDEO_ENDPOINT
+          env.HF_TOKEN || env.VIDEO_ENDPOINT
         ),
 
         reference: !!env.HF_TOKEN,
 
         movie: !!(
-          env.CF_ACCOUNT_ID &&
-          env.CF_AI_TOKEN
+          env.CF_ACCOUNT_ID && env.CF_AI_TOKEN
         ),
 
         version: 'movie-v8',
@@ -369,11 +370,7 @@ export default async function handler(req, res) {
     if (
       body.aspectRatio !== undefined &&
       ![
-        '16:9',
-        '16:9-hd',
-        '9:16',
-        '1:1',
-        'original'
+        '16:9', '16:9-hd', '9:16', '1:1', 'original'
       ].includes(body.aspectRatio)
     ) {
       throw fail(400, 'Choose a valid output format.');
@@ -384,9 +381,12 @@ export default async function handler(req, res) {
       'Content-Type': 'application/json'
     };
 
-    // Owner-only authentication
+    // Authentication
 
-    if (action === 'login' && req.method === 'POST') {
+    if (
+      action === 'login' &&
+      req.method === 'POST'
+    ) {
       if (
         String(body.email).toLowerCase() !==
         env.OWNER_EMAIL.toLowerCase()
@@ -399,6 +399,7 @@ export default async function handler(req, res) {
         {
           method: 'POST',
           headers: authHeaders,
+
           body: JSON.stringify({
             email: body.email,
             password: body.password
@@ -414,12 +415,16 @@ export default async function handler(req, res) {
       });
     }
 
-    if (action === 'refresh' && req.method === 'POST') {
+    if (
+      action === 'refresh' &&
+      req.method === 'POST'
+    ) {
       const r = await request(
         base + '/auth/v1/token?grant_type=refresh_token',
         {
           method: 'POST',
           headers: authHeaders,
+
           body: JSON.stringify({
             refresh_token: body.refresh_token
           })
@@ -453,9 +458,10 @@ export default async function handler(req, res) {
     };
 
     const user = await (
-      await request(base + '/auth/v1/user', {
-        headers: h
-      })
+      await request(
+        base + '/auth/v1/user',
+        {headers: h}
+      )
     ).json();
 
     if (
@@ -467,14 +473,13 @@ export default async function handler(req, res) {
 
     const table = base + '/rest/v1/projects';
     const storage = base + '/storage/v1';
-
     const own = 'user_id=eq.' + user.id;
 
     const getProjects = async () =>
       await (
         await request(
           table + '?' + own + '&order=created_at.desc',
-          { headers: h }
+          {headers: h}
         )
       ).json();
 
@@ -485,6 +490,7 @@ export default async function handler(req, res) {
           {
             method: 'POST',
             headers: h,
+
             body: JSON.stringify({
               expiresIn: 300
             })
@@ -492,28 +498,25 @@ export default async function handler(req, res) {
         )
       ).json();
 
-      const extension = ({
-        'image/jpeg': 'jpg',
-        'image/png': 'png',
-        'video/mp4': 'mp4',
-        'video/webm': 'webm'
-      })[p.mime];
-
-      return (
-        storage +
-        d.signedURL +
-        (
-          download
-            ? '&download=' +
-              encodeURIComponent(p.id + '.' + extension)
-            : ''
-        )
+      return storage + d.signedURL + (
+        download
+          ? '&download=' +
+            encodeURIComponent(
+              p.id + '.' + ({
+                'image/jpeg': 'jpg',
+                'image/png': 'png',
+                'video/mp4': 'mp4',
+                'video/webm': 'webm'
+              })[p.mime]
+            )
+          : ''
       );
     };
 
-    // Projects library
-
-    if (action === 'list' && req.method === 'GET') {
+    if (
+      action === 'list' &&
+      req.method === 'GET'
+    ) {
       return json(res, 200, await getProjects());
     }
 
@@ -529,7 +532,7 @@ export default async function handler(req, res) {
         await (
           await request(
             table + '?' + own + '&id=eq.' + body.id,
-            { headers: h }
+            {headers: h}
           )
         ).json()
       )[0];
@@ -540,7 +543,10 @@ export default async function handler(req, res) {
 
       if (action !== 'delete') {
         return json(res, 200, {
-          url: await signed(p, action === 'download')
+          url: await signed(
+            p,
+            action === 'download'
+          )
         });
       }
 
@@ -549,6 +555,7 @@ export default async function handler(req, res) {
         {
           method: 'DELETE',
           headers: h,
+
           body: JSON.stringify({
             prefixes: [p.path]
           })
@@ -568,7 +575,7 @@ export default async function handler(req, res) {
       });
     }
 
-    // Cloudflare synthetic voice service
+    // V13.1 — Synthetic voice enhancement
 
     const voice = async (text, speaker) => {
       if (!env.CF_ACCOUNT_ID || !env.CF_AI_TOKEN) {
@@ -586,8 +593,7 @@ export default async function handler(req, res) {
           method: 'POST',
 
           headers: {
-            Authorization:
-              'Bearer ' + env.CF_AI_TOKEN,
+            Authorization: 'Bearer ' + env.CF_AI_TOKEN,
             'Content-Type': 'application/json'
           },
 
@@ -622,17 +628,21 @@ export default async function handler(req, res) {
         await response.arrayBuffer()
       );
 
-      if (!audio.length || audio.length > 3000000) {
+      if (
+        !audio.length ||
+        audio.length > 3000000
+      ) {
         throw fail(
           502,
           'Voice provider returned an empty or oversized audio file.'
         );
       }
 
-      return audio;
-    };
+      // Normalize volume and slow speech to 85%.
+      // Do this before measuring duration and subtitles.
 
-    // Voice and subtitle preparation
+      return await prepareClearVoice(audio);
+    };
 
     const prepareVoice = async (
       text,
@@ -658,7 +668,10 @@ export default async function handler(req, res) {
           ? 450
           : 0;
 
-      if (duration + voiceDelay / 1000 > seconds - 0.10) {
+      if (
+        duration + voiceDelay / 1000 >
+        seconds - 0.10
+      ) {
         throw fail(
           400,
           'Voice needs ' +
@@ -685,7 +698,6 @@ export default async function handler(req, res) {
       }
 
       let cues = estimatedCues(text, duration);
-
       let captionTiming = 'estimated';
 
       if (captionMode !== 'estimated') {
@@ -700,6 +712,7 @@ export default async function handler(req, res) {
               headers: {
                 Authorization:
                   'Bearer ' + env.CF_AI_TOKEN,
+
                 'Content-Type': 'application/json'
               },
 
@@ -733,12 +746,16 @@ export default async function handler(req, res) {
 
             words.every((w, i) =>
               typeof w.word === 'string' &&
-              normalized(w.word) === normalized(original[i]) &&
+              normalized(w.word) ===
+                normalized(original[i]) &&
+
               Number.isFinite(w.start) &&
               Number.isFinite(w.end) &&
+
               w.start >= 0 &&
               w.end > w.start &&
               w.end <= duration + 0.5 &&
+
               (
                 i === 0 ||
                 w.start >= words[i - 1].start
@@ -755,7 +772,7 @@ export default async function handler(req, res) {
           }
 
         } catch {
-          // Keep estimated caption timing if recognition fails.
+          // Keep estimated captions if recognition fails.
         }
       }
 
@@ -791,7 +808,7 @@ export default async function handler(req, res) {
       return Math.round(time * 1000);
     };
 
-    // Voice and sound preview
+    // Audio preview
 
     if (
       action === 'audio_preview' &&
@@ -804,7 +821,9 @@ export default async function handler(req, res) {
         throw fail(400, 'Choose 5 or 8 seconds.');
       }
 
-      const dialogue = String(body.dialogue || '').trim();
+      const dialogue = String(
+        body.dialogue || ''
+      ).trim();
 
       if (
         dialogue.length > seconds * 12 ||
@@ -857,7 +876,7 @@ export default async function handler(req, res) {
       });
     }
 
-    // Retrieve private saved media
+    // Retrieve private projects
 
     const ownedMedia = async id => {
       if (!/^[0-9a-f-]{36}$/i.test(id || '')) {
@@ -868,7 +887,7 @@ export default async function handler(req, res) {
         await (
           await request(
             table + '?' + own + '&id=eq.' + id,
-            { headers: h }
+            {headers: h}
           )
         ).json()
       )[0];
@@ -884,6 +903,7 @@ export default async function handler(req, res) {
           'video/mp4',
           'video/webm'
         ].includes(p.mime) ||
+
         Number(p.bytes) > 25000000
       ) {
         throw fail(
@@ -898,22 +918,24 @@ export default async function handler(req, res) {
             storage +
             '/object/authenticated/studio/' +
             p.path,
-            { headers: h }
+
+            {headers: h}
           )
         ).arrayBuffer()
       );
 
-      if (!data.length || data.length > 25000000) {
+      if (
+        !data.length ||
+        data.length > 25000000
+      ) {
         throw fail(
           413,
           'Source is empty or over 25 MB.'
         );
       }
 
-      return { p, data };
+      return {p, data};
     };
-
-    // Extract reusable reference frames
 
     if (
       action === 'reference_frame' &&
@@ -932,7 +954,7 @@ export default async function handler(req, res) {
         );
       }
 
-      const { p, data } = await ownedMedia(body.id);
+      const {p, data} = await ownedMedia(body.id);
 
       const image = await referenceFrame(
         data,
@@ -947,7 +969,7 @@ export default async function handler(req, res) {
       });
     }
 
-    // Save generated projects
+    // Save projects
 
     const save = async (
       data,
@@ -957,7 +979,10 @@ export default async function handler(req, res) {
       title,
       extra = {}
     ) => {
-      if (!data.length || data.length > 25000000) {
+      if (
+        !data.length ||
+        data.length > 25000000
+      ) {
         throw fail(
           413,
           'Generated file exceeds the 25 MB studio limit.'
@@ -992,6 +1017,7 @@ export default async function handler(req, res) {
 
       const p = {
         id,
+
         user_id: user.id,
 
         title: String(
@@ -1002,6 +1028,7 @@ export default async function handler(req, res) {
         kind,
         path,
         mime,
+
         bytes: data.length
       };
 
@@ -1021,6 +1048,7 @@ export default async function handler(req, res) {
           {
             method: 'DELETE',
             headers: h,
+
             body: JSON.stringify({
               prefixes: [path]
             })
@@ -1042,7 +1070,7 @@ export default async function handler(req, res) {
       action === 'quick_edit' &&
       req.method === 'POST'
     ) {
-      const { p, data } = await ownedMedia(body.id);
+      const {p, data} = await ownedMedia(body.id);
 
       if (!p.mime?.startsWith('video/')) {
         throw fail(400, 'Choose a saved video.');
@@ -1070,6 +1098,7 @@ export default async function handler(req, res) {
       if (introText) {
         introAudio = await voice(
           introText,
+
           body.introVoice === 'luna'
             ? 'luna'
             : 'asteria'
@@ -1103,7 +1132,10 @@ export default async function handler(req, res) {
           target < 10 ||
           target > 60
         ) {
-          throw fail(400, 'Choose 10–60 whole seconds.');
+          throw fail(
+            400,
+            'Choose 10–60 whole seconds.'
+          );
         }
 
         const extra = body.extraClips ?? [];
@@ -1128,7 +1160,10 @@ export default async function handler(req, res) {
           const media = await ownedMedia(id);
 
           if (!media.p.mime?.startsWith('video/')) {
-            throw fail(400, 'Choose saved videos only.');
+            throw fail(
+              400,
+              'Choose saved videos only.'
+            );
           }
 
           total += media.data.length;
@@ -1149,10 +1184,12 @@ export default async function handler(req, res) {
             preset: body.preset,
             aspectRatio: body.aspectRatio,
             targetSeconds: target,
+
             intro,
             introText,
             introAudio,
             introSeconds,
+
             stripOutro: body.stripOutro === true,
             satire: body.satire === true
           }
@@ -1166,6 +1203,7 @@ export default async function handler(req, res) {
             aspectRatio: body.aspectRatio,
             start: body.start,
             end: body.end,
+
             intro,
             introText,
             introAudio,
@@ -1178,12 +1216,13 @@ export default async function handler(req, res) {
         output,
         'video/mp4',
         'video',
+
         p.prompt || 'Edited existing video',
         p.title + ' - Edited'
       );
     }
 
-    // Experimental AI lip synchronization
+    // Experimental lip sync
 
     if (
       action === 'lip_sync' &&
@@ -1215,7 +1254,7 @@ export default async function handler(req, res) {
         );
       }
 
-      const { p, data } = await ownedMedia(body.id);
+      const {p, data} = await ownedMedia(body.id);
 
       if (
         p.kind !== 'video' ||
@@ -1255,17 +1294,20 @@ export default async function handler(req, res) {
 
       return await save(
         result,
+
         'video/mp4',
         'video',
+
         'Experimental LatentSync result from ' + p.id,
         body.title || p.title + ' - Lip sync',
+
         {
           lipSync: 'provider-result-unverified'
         }
       );
     }
 
-    // V13 Film Director and fractional shot trimming
+    // V13 Film Director assembly
 
     if (
       action === 'movie' &&
@@ -1300,13 +1342,16 @@ export default async function handler(req, res) {
 
       const scenes = await Promise.all(
         body.scenes.map(async s => {
-          if (!/^[0-9a-f-]{36}$/i.test(s.id || '')) {
-            throw fail(400, 'Choose a saved project.');
+          if (
+            !/^[0-9a-f-]{36}$/i.test(s.id || '')
+          ) {
+            throw fail(
+              400,
+              'Choose a saved project.'
+            );
           }
 
           const seconds = Number(s.seconds);
-
-          // V13: supports half-second trimming
 
           if (
             !Number.isFinite(seconds) ||
@@ -1325,6 +1370,7 @@ export default async function handler(req, res) {
           if (
             text.length > 180 ||
             text.length > seconds * 13 ||
+
             text.split(/\s+/).filter(Boolean).length >
               seconds * 2
           ) {
@@ -1334,7 +1380,7 @@ export default async function handler(req, res) {
             );
           }
 
-          const { p, data } = await ownedMedia(s.id);
+          const {p, data} = await ownedMedia(s.id);
 
           const startAt = Number(s.startAt ?? 0);
 
@@ -1350,8 +1396,6 @@ export default async function handler(req, res) {
           }
 
           const effect = String(s.effect || '');
-
-          // V13: fix sound validation for short trims
 
           const effectAt = effect
             ? effectMilliseconds(
@@ -1375,12 +1419,16 @@ export default async function handler(req, res) {
             data,
             mime: p.mime,
             seconds,
+
             ...speech,
+
             startAt,
+
             motion:
               s.motion === 'loop'
                 ? 'loop'
                 : 'freeze',
+
             effect,
             effectAt
           };
@@ -1403,8 +1451,10 @@ export default async function handler(req, res) {
 
       return await save(
         data,
+
         'video/mp4',
         'video',
+
         'Movie assembled from saved scenes',
         body.title || 'Young Tee movie',
 
@@ -1424,7 +1474,7 @@ export default async function handler(req, res) {
       );
     }
 
-    // AI image, cartoon and video generation
+    // Generate images, cartoons and AI video
 
     if (
       action === 'generate' &&
@@ -1432,7 +1482,9 @@ export default async function handler(req, res) {
     ) {
       const kind = body.kind;
 
-      const prompt = String(body.prompt || '').trim();
+      const prompt = String(
+        body.prompt || ''
+      ).trim();
 
       if (
         !['image', 'cartoon', 'video'].includes(kind) ||
@@ -1461,7 +1513,10 @@ export default async function handler(req, res) {
           const seconds = Number(body.seconds || 5);
 
           if (![5, 8].includes(seconds)) {
-            throw fail(400, 'Choose 5 or 8 seconds.');
+            throw fail(
+              400,
+              'Choose 5 or 8 seconds.'
+            );
           }
 
           const dialogue = String(
@@ -1470,6 +1525,7 @@ export default async function handler(req, res) {
 
           if (
             dialogue.length > seconds * 12 ||
+
             dialogue.split(/\s+/).filter(Boolean).length >
               seconds * 2
           ) {
@@ -1479,8 +1535,6 @@ export default async function handler(req, res) {
             );
           }
 
-          // Prepare voice first to avoid wasting video quota.
-
           const effect = String(body.effect || '');
 
           const effectAt = effectMilliseconds(
@@ -1488,6 +1542,10 @@ export default async function handler(req, res) {
             seconds,
             effect
           );
+
+          // V13.1: process speech first.
+          // Avoid spending video quota on dialogue
+          // that does not fit inside the scene.
 
           const speech = await prepareVoice(
             dialogue,
@@ -1514,7 +1572,9 @@ export default async function handler(req, res) {
                 data: clip,
                 mime: 'video/mp4',
                 seconds,
+
                 ...speech,
+
                 effect,
                 effectAt
               }
@@ -1552,6 +1612,7 @@ export default async function handler(req, res) {
 
               headers: {
                 'Content-Type': 'application/json',
+
                 Authorization:
                   'Bearer ' + (env.VIDEO_TOKEN || '')
               },
@@ -1636,7 +1697,8 @@ export default async function handler(req, res) {
         kind,
         prompt,
         body.title,
-        { captionTiming }
+
+        {captionTiming}
       );
     }
 
