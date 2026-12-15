@@ -1,9 +1,8 @@
 {
-  "fluid": true,
   "functions": {
     "api/studio.js": {
       "maxDuration": 300,
-      "includeFiles": "node_modules/ffmpeg-static/ffmpeg"
+      "includeFiles": "{node_modules/ffmpeg-static/ffmpeg,assets/**}"
     }
   },
   "outputDirectory": "public",
@@ -27,5 +26,6 @@
     }
   ],
   "framework": null,
-  "buildCommand": ""
+  "buildCommand": "",
+  "fluid": true
 }
