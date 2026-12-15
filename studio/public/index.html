@@ -1,270 +1,612 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
+
 <head>
+
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
+
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1">
+
   <meta name="robots" content="noindex,nofollow">
+
   <meta name="theme-color" content="#10101b">
+
   <title>Trish Creative Studio</title>
+
   <link rel="stylesheet" href="/style.css">
+
   <script defer src="/app.js?v=movie-v8"></script>
   <script defer src="/usage.js?v=1"></script>
-  <script defer src="/director.js?v=8"></script>
+  <script defer src="/director.js?v=9"></script>
   <script defer src="/cinema.js?v=8"></script>
+  <script defer src="/film.js?v=9"></script>
+
 </head>
+
 <body>
-<header>
-  <a class="brand" href="/">✦ <span>TRISH <small>CREATIVE STUDIO</small></span></a>
-  <span class="pill">PRIVATE STUDIO</span>
-  <button id="logout" hidden>Sign out</button>
-</header>
 
-<main>
-  <section id="auth" class="auth">
-    <div class="eyebrow">YOUR IMAGINATION, UNLOCKED</div>
-    <h1>Make something<br> extraordinary<span>.</span></h1>
-    <p>Your private AI workspace for images, cartoons and video.</p>
+  <header>
 
-    <form id="login">
-      <label>Email
-        <input name="email" type="email" required autocomplete="username">
-      </label>
-      <label>Password
-        <input name="password" type="password" required autocomplete="current-password">
-      </label>
-      <button type="submit" class="primary">Sign in →</button>
-    </form>
+    <a class="brand" href="/">
+      ✦
+      <span>
+        TRISH
+        <small>CREATIVE STUDIO</small>
+      </span>
+    </a>
 
-    <p id="setup"></p>
-  </section>
+    <span class="pill">PRIVATE STUDIO</span>
 
-  <section id="studio" hidden>
-    <div class="hero">
-      <div class="eyebrow">THE CREATOR'S WORKSPACE</div>
-      <h1>Bring your ideas <span>to life.</span></h1>
-      <p>Imagine it. Create it. Keep it yours.</p>
-    </div>
+    <button id="logout" hidden>
+      Sign out
+    </button>
 
-    <div class="modes" id="modes">
-      <button data-kind="image" class="selected">
-        <b>◈</b><strong>AI Image</strong><small>Text to artwork</small>
-      </button>
-      <button data-kind="cartoon">
-        <b>✿</b><strong>Cartoon</strong><small>Illustrated characters</small>
-      </button>
-      <button data-kind="video">
-        <b>▷</b><strong>AI Video</strong><small>Text to motion</small>
-      </button>
-      <button data-kind="movie">
-        <b>✦</b><strong>Movie Maker</strong><small>Scenes, voices and logo</small>
-      </button>
-    </div>
+  </header>
 
-    <div class="workspace">
-      <section class="panel">
-        <div class="eyebrow">01 / CREATE</div>
-        <h2 id="modeTitle">Generate an image</h2>
-        <p id="engine"></p>
+  <main>
 
-        <form id="generate">
-          <label>Project name (optional)
-            <input name="title" maxlength="100" placeholder="My next masterpiece">
-          </label>
+    <section id="auth" class="auth">
 
-          <label>Describe your idea
-            <textarea name="prompt" required maxlength="1500" rows="5"
-              placeholder="A cinematic sunset over a futuristic African city..."></textarea>
-          </label>
+      <div class="eyebrow">
+        YOUR IMAGINATION, UNLOCKED
+      </div>
 
-          <div id="referenceOptions" hidden>
-            <label>Reference photo (optional)
-              <input type="file" id="referenceFile" accept="image/jpeg,image/png,image/webp">
+      <h1>
+        Make something<br>
+        extraordinary<span>.</span>
+      </h1>
+
+      <p>
+        Your private AI workspace for images,
+        cartoons and video.
+      </p>
+
+      <form id="login">
+
+        <label>
+          Email
+          <input
+            name="email"
+            type="email"
+            required
+            autocomplete="username">
+        </label>
+
+        <label>
+          Password
+          <input
+            name="password"
+            type="password"
+            required
+            autocomplete="current-password">
+        </label>
+
+        <button type="submit" class="primary">
+          Sign in →
+        </button>
+
+      </form>
+
+      <p id="setup"></p>
+
+    </section>
+
+    <section id="studio" hidden>
+
+      <div class="hero">
+
+        <div class="eyebrow">
+          THE CREATOR'S WORKSPACE
+        </div>
+
+        <h1>
+          Bring your ideas <span>to life.</span>
+        </h1>
+
+        <p>
+          Imagine it. Create it. Keep it yours.
+        </p>
+
+      </div>
+
+      <div class="modes" id="modes">
+
+        <button data-kind="image" class="selected">
+          <b>◈</b>
+          <strong>AI Image</strong>
+          <small>Text to artwork</small>
+        </button>
+
+        <button data-kind="cartoon">
+          <b>✿</b>
+          <strong>Cartoon</strong>
+          <small>Illustrated characters</small>
+        </button>
+
+        <button data-kind="video">
+          <b>▷</b>
+          <strong>AI Video</strong>
+          <small>Text to motion</small>
+        </button>
+
+        <button data-kind="movie">
+          <b>✦</b>
+          <strong>Movie Maker</strong>
+          <small>Scenes, voices and logo</small>
+        </button>
+
+      </div>
+
+      <div class="workspace">
+
+        <section class="panel">
+
+          <div class="eyebrow">
+            01 / CREATE
+          </div>
+
+          <h2 id="modeTitle">
+            Generate an image
+          </h2>
+
+          <p id="engine"></p>
+
+          <form id="generate">
+
+            <label>
+              Project name (optional)
+
+              <input
+                name="title"
+                maxlength="100"
+                placeholder="My next masterpiece">
             </label>
 
-            <small>
-              Photo is sent to the public Hugging Face Space for animation.
-              Use only images you are allowed to share.
-              A complete scene photo is best.
-            </small>
+            <label>
+              Describe your idea
 
-            <fieldset class="scene">
-              <legend>V8 · Scene continuity</legend>
+              <textarea
+                name="prompt"
+                required
+                maxlength="1500"
+                rows="5"
+                placeholder="A cinematic sunset over a futuristic African city..."></textarea>
 
-              <label>Or reuse a saved image / clip
-                <select id="savedReference">
-                  <option value="">None</option>
-                </select>
-              </label>
-
-              <label>Frame time, seconds (video only)
-                <input id="referenceTime" type="number" min="0" max="60" step="0.1" value="3">
-              </label>
-
-              <button type="button" id="previewReference">
-                Preview starting frame
-              </button>
-
-              <img id="referencePreview" hidden alt="Starting frame for next clip"
-                style="width:100%;border-radius:10px">
-
-              <small id="referenceStatus" role="status">
-                Choose an existing scene to avoid starting with separate portraits.
-                No AI generation is used for the preview.
-              </small>
-            </fieldset>
-
-            <label>AI clip length (plus 3-second logo outro)
-              <select name="seconds">
-                <option value="5">5 seconds</option>
-                <option value="8">8 seconds (more GPU time)</option>
-              </select>
             </label>
 
-            <fieldset class="scene">
-              <legend>V8 · Clip dialogue and sound</legend>
+            <div id="referenceOptions" hidden>
 
-              <label>Dialogue (optional)
-                <textarea name="dialogue" maxlength="96" rows="2"
-                  placeholder="One short line for the scene"></textarea>
-              </label>
+              <label>
+                Reference photo (optional)
 
-              <label>Synthetic voice
-                <select name="speaker">
-                  <option value="angus">Angus</option>
-                  <option value="orion">Orion</option>
-                  <option value="asteria">Asteria</option>
-                  <option value="luna">Luna</option>
-                </select>
-              </label>
+                <input
+                  type="file"
+                  id="referenceFile"
+                  accept="image/jpeg,image/png,image/webp">
 
-              <label>Sound effect
-                <select name="effect">
-                  <option value="">None</option>
-                  <option value="bang">Table bang</option>
-                  <option value="pen">Pen drop</option>
-                  <option value="laugh">Synthesized comic chuckle</option>
-                </select>
-              </label>
-
-              <label>Effect starts at (seconds, optional)
-                <input name="effectAt" type="number" min="0" max="7.9" step="0.1"
-                  placeholder="Automatic">
-              </label>
-
-              <button type="button" id="previewAudio">
-                Preview voice and sound (no video GPU)
-              </button>
-
-              <audio id="audioPreview" controls preload="none" hidden
-                style="width:100%"></audio>
-
-              <small id="audioPreviewStatus" role="status">
-                Voice preview uses Cloudflare voice quota;
-                an effect-only preview uses no AI quota.
-              </small>
-
-              <label>Caption timing
-                <select name="captionMode">
-                  <option value="word">Word timing (AI speech recognition)</option>
-                  <option value="estimated">Estimated word timing (no extra AI call)</option>
-                  <option value="line" selected>Full line (recommended for readability)</option>
-                </select>
-              </label>
-
-              <label class="check">
-                <input type="checkbox" name="subtitles" checked>
-                Show dialogue subtitles
               </label>
 
               <small>
-                Voice-over uses generic synthetic voices, not the real person's voice.
-                Mouth motion is not synchronized automatically.
-                Use experimental Lip Sync on a saved single-speaker close-up.
-                Keep dialogue under 10 words for 5 seconds or 16 words for 8 seconds;
-                speech is measured before video generation.
-                Speech recognition uses additional free quota and may fall back to estimated timings.
+                Photo is sent to the public Hugging Face
+                Space for animation. Use only images
+                you are allowed to share. A complete
+                scene photo is best.
               </small>
-            </fieldset>
+
+              <fieldset class="scene">
+
+                <legend>
+                  V8 · Scene continuity
+                </legend>
+
+                <label>
+                  Or reuse a saved image / clip
+
+                  <select id="savedReference">
+                    <option value="">None</option>
+                  </select>
+
+                </label>
+
+                <label>
+                  Frame time, seconds (video only)
+
+                  <input
+                    id="referenceTime"
+                    type="number"
+                    min="0"
+                    max="60"
+                    step="0.1"
+                    value="3">
+
+                </label>
+
+                <button
+                  type="button"
+                  id="previewReference">
+
+                  Preview starting frame
+
+                </button>
+
+                <img
+                  id="referencePreview"
+                  hidden
+                  alt="Starting frame for next clip"
+                  style="width:100%;border-radius:10px">
+
+                <small
+                  id="referenceStatus"
+                  role="status">
+
+                  Choose an existing scene to avoid
+                  starting with separate portraits.
+                  No AI generation is used for the preview.
+
+                </small>
+
+              </fieldset>
+
+              <label>
+                AI clip length (plus 3-second logo outro)
+
+                <select name="seconds">
+
+                  <option value="5">
+                    5 seconds
+                  </option>
+
+                  <option value="8">
+                    8 seconds (more GPU time)
+                  </option>
+
+                </select>
+
+              </label>
+
+              <fieldset class="scene">
+
+                <legend>
+                  V8 · Clip dialogue and sound
+                </legend>
+
+                <label>
+                  Dialogue (optional)
+
+                  <textarea
+                    name="dialogue"
+                    maxlength="96"
+                    rows="2"
+                    placeholder="One short line for the scene"></textarea>
+
+                </label>
+
+                <label>
+                  Synthetic voice
+
+                  <select name="speaker">
+
+                    <option value="angus">Angus</option>
+
+                    <option value="orion">Orion</option>
+
+                    <option value="asteria">Asteria</option>
+
+                    <option value="luna">Luna</option>
+
+                  </select>
+
+                </label>
+
+                <label>
+                  Sound effect
+
+                  <select name="effect">
+
+                    <option value="">
+                      None
+                    </option>
+
+                    <option value="bang">
+                      Table bang
+                    </option>
+
+                    <option value="pen">
+                      Pen drop
+                    </option>
+
+                    <option value="laugh">
+                      Synthesized comic chuckle
+                    </option>
+
+                  </select>
+
+                </label>
+
+                <label>
+                  Effect starts at (seconds, optional)
+
+                  <input
+                    name="effectAt"
+                    type="number"
+                    min="0"
+                    max="7.9"
+                    step="0.1"
+                    placeholder="Automatic">
+
+                </label>
+
+                <button
+                  type="button"
+                  id="previewAudio">
+
+                  Preview voice and sound (no video GPU)
+
+                </button>
+
+                <audio
+                  id="audioPreview"
+                  controls
+                  preload="none"
+                  hidden
+                  style="width:100%">
+                </audio>
+
+                <small
+                  id="audioPreviewStatus"
+                  role="status">
+
+                  Voice preview uses Cloudflare voice
+                  quota. An effect-only preview uses
+                  no AI quota.
+
+                </small>
+
+                <label>
+                  Caption timing
+
+                  <select name="captionMode">
+
+                    <option value="word">
+                      Word timing (AI speech recognition)
+                    </option>
+
+                    <option value="estimated">
+                      Estimated word timing (no extra AI call)
+                    </option>
+
+                    <option value="line" selected>
+                      Full line (recommended for readability)
+                    </option>
+
+                  </select>
+
+                </label>
+
+                <label class="check">
+
+                  <input
+                    type="checkbox"
+                    name="subtitles"
+                    checked>
+
+                  Show dialogue subtitles
+
+                </label>
+
+                <small>
+                  Voice-over uses generic synthetic voices,
+                  not the real person's voice. Mouth motion
+                  is not synchronized automatically.
+                  Use experimental Lip Sync on a saved
+                  single-speaker close-up.
+
+                  Keep dialogue under 10 words for 5 seconds
+                  or 16 words for 8 seconds. Speech is
+                  measured before video generation.
+
+                  Speech recognition uses additional free
+                  quota and may fall back to estimated timings.
+                </small>
+
+              </fieldset>
+
+            </div>
+
+            <label
+              id="clipSatire"
+              class="check"
+              hidden>
+
+              <input
+                type="checkbox"
+                name="satire"
+                checked>
+
+              Fictional satire label
+
+            </label>
+
+            <button
+              class="primary"
+              id="generateBtn">
+
+              ✦ Generate
+
+            </button>
+
+          </form>
+
+          <form id="movieForm" hidden>
+
+            <label>
+              Movie title
+
+              <input
+                name="title"
+                maxlength="100"
+                value="Young Tee movie">
+
+            </label>
+
+            <p>
+
+              Choose up to 8 saved images or AI video
+              clips. Images remain still.
+
+              Choose whether a short video freezes its
+              last frame or loops.
+
+              Each scene can have a synthetic voice.
+              Leave dialogue blank to retain audio
+              already in a saved video.
+
+              Assign a separate scene to each speaker.
+
+              Maximum total 60 seconds of scenes,
+              plus a 3-second logo end card.
+
+              For newly generated clips, select only
+              the original 5 or 8 seconds to avoid
+              including individual end cards.
+
+            </p>
+
+            <div id="sceneRows"></div>
+
+            <button
+              type="button"
+              id="addScene">
+
+              + Add scene
+
+            </button>
+
+            <label>
+              Scene transitions
+
+              <select name="transition">
+
+                <option value="cut">
+                  Straight cut
+                </option>
+
+                <option value="fade">
+                  Fade through black
+                </option>
+
+              </select>
+
+            </label>
+
+            <label>
+              Caption timing
+
+              <select name="captionMode">
+
+                <option value="word">
+                  Word timing (AI speech recognition)
+                </option>
+
+                <option value="estimated">
+                  Estimated word timing
+                </option>
+
+                <option value="line" selected>
+                  Full line (recommended for readability)
+                </option>
+
+              </select>
+
+            </label>
+
+            <label class="check">
+
+              <input
+                type="checkbox"
+                name="subtitles"
+                checked>
+
+              Show dialogue captions
+
+            </label>
+
+            <label class="check">
+
+              <input
+                type="checkbox"
+                name="music">
+
+              Add a quiet synthesized background tone
+
+            </label>
+
+            <label class="check">
+
+              <input
+                type="checkbox"
+                name="satire"
+                checked>
+
+              Fictional satire label
+
+            </label>
+
+            <button
+              class="primary"
+              id="movieBtn">
+
+              ✦ Render movie
+
+            </button>
+
+            <small>
+              5–60 seconds of scenes +
+              3-second logo outro • MP4
+            </small>
+
+          </form>
+
+          <small>
+            Cloud processing is subject to provider
+            availability and free quotas.
+          </small>
+
+        </section>
+
+        <section class="panel">
+
+          <div class="eyebrow">
+            02 / LIBRARY
           </div>
 
-          <label id="clipSatire" class="check" hidden>
-            <input type="checkbox" name="satire" checked>
-            Fictional satire label
-          </label>
+          <h2>My creations</h2>
 
-          <button class="primary" id="generateBtn">✦ Generate</button>
-        </form>
-
-        <form id="movieForm" hidden>
-          <label>Movie title
-            <input name="title" maxlength="100" value="Young Tee movie">
-          </label>
-
-          <p>
-            Choose up to 8 saved images or AI video clips.
-            Images remain still; choose whether a short video freezes its last frame or loops.
-            Each scene can have a synthetic voice.
-            Leave dialogue blank to retain audio already in a saved video.
-            Assign a separate scene to each speaker.
-            Maximum total 60 seconds of scenes, plus a 3-second logo end card.
-            For newly generated clips, select only the original 5 or 8 seconds
-            to avoid including the individual end card.
+          <p id="stats">
+            Your projects will appear here.
           </p>
 
-          <div id="sceneRows"></div>
+          <div id="projects"></div>
 
-          <button type="button" id="addScene">+ Add scene</button>
+        </section>
 
-          <label>Scene transitions
-            <select name="transition">
-              <option value="cut">Straight cut</option>
-              <option value="fade">Fade through black</option>
-            </select>
-          </label>
+      </div>
 
-          <label>Caption timing
-            <select name="captionMode">
-              <option value="word">Word timing (AI speech recognition)</option>
-              <option value="estimated">Estimated word timing (no extra AI call)</option>
-              <option value="line" selected>Full line (recommended for readability)</option>
-            </select>
-          </label>
+    </section>
 
-          <label class="check">
-            <input type="checkbox" name="subtitles" checked>
-            Show dialogue captions
-          </label>
+    <p
+      id="notice"
+      role="status"
+      aria-live="polite">
+    </p>
 
-          <label class="check">
-            <input type="checkbox" name="music">
-            Add a quiet synthesized background tone
-          </label>
+  </main>
 
-          <label class="check">
-            <input type="checkbox" name="satire" checked>
-            Fictional satire label
-          </label>
+  <footer>
+    TRISH CREATIVE STUDIO · Your work. Your rules.
+  </footer>
 
-          <button class="primary" id="movieBtn">✦ Render movie</button>
-
-          <small>5–60 seconds of scenes + 3-second logo outro • MP4</small>
-        </form>
-
-        <small>Cloud processing is subject to provider availability and free quotas.</small>
-      </section>
-
-      <section class="panel">
-        <div class="eyebrow">02 / LIBRARY</div>
-        <h2>My creations</h2>
-        <p id="stats">Your projects will appear here.</p>
-        <div id="projects"></div>
-      </section>
-    </div>
-  </section>
-
-  <p id="notice" role="status" aria-live="polite"></p>
-</main>
-
-<footer>TRISH CREATIVE STUDIO · Your work. Your rules.</footer>
 </body>
+
 </html>
