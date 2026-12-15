@@ -1,4 +1,5 @@
 const $ = id => document.getElementById(id);
+
 let session = null;
 let config = {};
 let kind = 'image';
@@ -13,29 +14,44 @@ function notice(message) {
 }
 
 async function api(action, body, retry = true) {
-  const response = await fetch('/api/studio?action=' + action, {
-    cache: 'no-store',
-    signal: AbortSignal.timeout(
-      ['generate', 'movie'].includes(action)
-        ? 295000
-        : action === 'audio_preview' ? 110000 : 20000
-    ),
-    method: body === undefined ? 'GET' : 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(session ? {
-        Authorization: 'Bearer ' + session.access_token
-      } : {})
-    },
-    ...(body === undefined ? {} : {
-      body: JSON.stringify(body)
-    })
-  });
+
+  const response = await fetch(
+    '/api/studio?action=' + action,
+    {
+      cache: 'no-store',
+
+      signal: AbortSignal.timeout(
+        ['generate','movie','lip_sync'].includes(action)
+          ? 295000
+          : action==='audio_preview'?110000:20000
+      ),
+
+      method: body === undefined ? 'GET' : 'POST',
+
+      headers: {
+        'Content-Type': 'application/json',
+
+        ...(session
+          ? {
+              Authorization:
+                'Bearer ' + session.access_token
+            }
+          : {})
+      },
+
+      ...(body === undefined
+        ? {}
+        : {
+            body: JSON.stringify(body)
+          })
+    }
+  );
 
   let result;
 
   try {
     result = await response.json();
+
   } catch {
     throw new Error(
       'Server returned an invalid response. HTTP ' +
@@ -49,40 +65,64 @@ async function api(action, body, retry = true) {
     retry &&
     action !== 'refresh'
   ) {
+
     try {
-      session = await api('refresh', {
-        refresh_token: session.refresh_token
-      }, false);
+
+      session = await api(
+        'refresh',
+        {
+          refresh_token: session.refresh_token
+        },
+        false
+      );
 
       return api(action, body, false);
+
     } catch {
+
       signOut();
-      throw new Error('Session expired. Please sign in again.');
+
+      throw new Error(
+        'Session expired. Please sign in again.'
+      );
     }
   }
 
   if (!response.ok) {
-    throw new Error(result.error || 'Server error: ' + response.status);
+    throw new Error(
+      result.error ||
+      'Server error: ' + response.status
+    );
   }
 
   return result;
 }
 
 function signOut() {
+
   session = null;
+
   $('studio').hidden = true;
   $('auth').hidden = false;
   $('logout').hidden = true;
+
   $('projects').replaceChildren();
-  savedProjects = [];
+
+  savedProjects=[];
+
   $('sceneRows').replaceChildren();
+
   refreshReferenceChoices();
   clearReferencePreview();
-  $('referenceFile').value = '';
+
+  $('referenceFile').value='';
+
   clearAudioPreview();
 
   signingIn = false;
+
   loginButton.disabled = false;
+
   loginButton.textContent = 'Sign in →';
 
   notice('Signed out.');
@@ -91,6 +131,7 @@ function signOut() {
 $('logout').onclick = signOut;
 
 function mode() {
+
   if ($('referenceOptions')) {
     $('referenceOptions').hidden = kind !== 'video';
   }
@@ -103,25 +144,29 @@ function mode() {
 
   $('engine').textContent = available
     ? 'Cloud engine configured.'
-    : 'Engine not configured: ' + (
-      kind === 'video'
-        ? 'add HF_TOKEN to this Vercel production deployment.'
-        : 'check Cloudflare variables.'
+    : 'Engine not configured: '+(
+      kind==='video'
+        ?'add HF_TOKEN to this Vercel production deployment.'
+        :'check Cloudflare variables.'
     );
 
   $('modeTitle').textContent =
-    kind === 'movie' ? 'Create a longer movie' :
-    kind === 'cartoon' ? 'Create cartoon artwork' :
-    kind === 'video' ? 'Generate an AI video clip' :
+    kind==='movie'?'Create a longer movie':
+    kind==='cartoon'?'Create cartoon artwork':
+    kind==='video'?'Generate an AI video clip':
     'Generate an image';
 
-  $('generate').hidden = kind === 'movie';
-  $('clipSatire').hidden = kind !== 'video';
-  $('movieForm').hidden = kind !== 'movie';
-  $('generateBtn').disabled = busy;
-  $('movieBtn').disabled = busy;
+  $('generate').hidden=kind==='movie';
 
-  if (kind === 'movie' && !$('sceneRows').children.length) {
+  $('clipSatire').hidden=kind!=='video';
+
+  $('movieForm').hidden=kind!=='movie';
+
+  $('generateBtn').disabled=busy;
+
+  $('movieBtn').disabled=busy;
+
+  if(kind==='movie'&&!$('sceneRows').children.length){
     addScene();
   }
 
@@ -134,43 +179,69 @@ function mode() {
 }
 
 $('modes').onclick = event => {
+
   const button = event.target.closest('button');
+
   if (!button) return;
+
   kind = button.dataset.kind;
+
   mode();
 };
 
 loginButton.disabled = false;
+
 loginButton.removeAttribute('disabled');
+
 loginButton.style.pointerEvents = 'auto';
+
 loginButton.style.cursor = 'pointer';
 
 $('login').onsubmit = async event => {
+
   event.preventDefault();
 
   if (signingIn) return;
 
   const form = event.target;
-  const credentials = Object.fromEntries(new FormData(form));
 
-  credentials.email = String(credentials.email || '').trim();
+  const credentials = Object.fromEntries(
+    new FormData(form)
+  );
+
+  credentials.email =
+    String(credentials.email || '').trim();
 
   if (!credentials.email || !credentials.password) {
-    $('setup').textContent = 'Please enter your email and password.';
+
+    $('setup').textContent =
+      'Please enter your email and password.';
+
     return;
   }
 
   signingIn = true;
+
   loginButton.disabled = true;
+
   loginButton.textContent = 'Signing in...';
-  $('setup').textContent = 'Connecting to Supabase...';
+
+  $('setup').textContent =
+    'Connecting to Supabase...';
+
   notice('');
 
   try {
-    const result = await api('login', credentials);
+
+    const result = await api(
+      'login',
+      credentials
+    );
 
     if (!result.access_token) {
-      throw new Error('Login failed: no session was returned.');
+      throw new Error(
+        'Login failed: no session was returned.'
+      );
     }
 
     session = result;
@@ -180,6 +251,7 @@ $('login').onsubmit = async event => {
     $('auth').hidden = true;
     $('studio').hidden = false;
     $('logout').hidden = false;
+
     $('setup').textContent = '';
 
     notice('Signed in successfully.');
@@ -187,81 +259,121 @@ $('login').onsubmit = async event => {
     mode();
 
     try {
+
       await list();
+
     } catch (error) {
-      notice('Signed in, but projects could not load: ' + error.message);
+
+      notice(
+        'Signed in, but projects could not load: ' +
+        error.message
+      );
     }
+
   } catch (error) {
+
     session = null;
 
-    const message = error.name === 'TimeoutError'
-      ? 'Login timed out. Please try again.'
-      : error.message;
+    const message =
+      error.name === 'TimeoutError'
+        ? 'Login timed out. Please try again.'
+        : error.message;
 
-    $('setup').textContent = 'Login error: ' + message;
+    $('setup').textContent =
+      'Login error: ' + message;
+
     notice('Login error: ' + message);
+
   } finally {
+
     signingIn = false;
+
     loginButton.disabled = false;
+
     loginButton.removeAttribute('disabled');
+
     loginButton.textContent = 'Sign in →';
+
     loginButton.style.pointerEvents = 'auto';
+
     loginButton.style.cursor = 'pointer';
   }
 };
 
 $('generate').onsubmit = async event => {
+
   event.preventDefault();
 
   if (busy) return;
 
   if (!session) {
+
     notice('Please sign in first.');
+
     return;
   }
 
-  const available = kind === 'video'
-    ? config.video
-    : config.image;
+  const available =
+    kind === 'video'
+      ? config.video
+      : config.image;
 
   if (!available) {
+
     notice(
-      'Engine is missing configuration. ' +
-      (kind === 'video'
-        ? 'Add HF_TOKEN to Production in Vercel, then redeploy and refresh.'
-        : 'Check Cloudflare variables.')
+      'Engine is missing configuration. '+
+      (
+        kind==='video'
+          ?'Add HF_TOKEN to Production in Vercel, then redeploy and refresh.'
+          :'Check Cloudflare variables.'
+      )
     );
+
     return;
   }
 
   const form = event.target;
-  const data = Object.fromEntries(new FormData(form));
+
+  const data = Object.fromEntries(
+    new FormData(form)
+  );
 
   if (!String(data.prompt || '').trim()) {
+
     notice('Please enter a description.');
+
     return;
   }
 
   busy = true;
+
   mode();
 
   $('generateBtn').textContent = 'Generating...';
 
-  notice('Generating your creation in the cloud. Please wait.');
+  notice(
+    'Generating your creation in the cloud. Please wait.'
+  );
 
   try {
-    const referenceFile = $('referenceFile')?.files[0];
 
-    const reference = kind === 'video' && referenceFile
-      ? await encodeReference(referenceFile)
-      : kind === 'video' && $('savedReference').value
-        ? (await api('reference_frame', {
-            id: $('savedReference').value,
-            at: Number($('referenceTime').value)
-          })).reference
-        : undefined;
+    const referenceFile =
+      document.getElementById('referenceFile')?.files[0];
 
-    if (kind === 'video' && reference && !config.reference) {
+    const reference =
+      kind==='video' && referenceFile
+        ? await encodeReference(referenceFile)
+        : kind==='video' && $('savedReference').value
+          ? (
+              await api('reference_frame',{
+                id:$('savedReference').value,
+                at:Number($('referenceTime').value)
+              })
+            ).reference
+          : undefined;
+
+    if(kind==='video' && reference && !config.reference){
+
       throw new Error(
         'Reference animation requires the updated Hugging Face integration.'
       );
@@ -271,74 +383,103 @@ $('generate').onsubmit = async event => {
 
     const created = await api('generate', {
       ...data,
-      subtitles: form.elements.subtitles.checked,
+      subtitles:form.elements.subtitles.checked,
       kind,
       reference
     });
 
     notice(
       'Generation completed and saved to your private library.' +
-      (created.captionTiming === 'estimated'
-        ? ' Caption timing is estimated.'
-        : '')
+      (
+        created.captionTiming==='estimated'
+          ?' Caption timing is estimated.'
+          :''
+      )
     );
 
     await list();
 
   } catch (error) {
+
     notice('Generation error: ' + error.message);
+
   } finally {
+
     busy = false;
+
     $('generateBtn').textContent = '✦ Generate';
+
     mode();
   }
 };
 
 async function list() {
+
   const items = await api('list');
 
-  savedProjects = items;
+  savedProjects=items;
 
   refreshReferenceChoices();
+
   refreshSceneChoices();
 
   const totalBytes = items.reduce(
-    (sum, project) => sum + Number(project.bytes || 0),
+    (sum, project) =>
+      sum + Number(project.bytes || 0),
     0
   );
 
   $('stats').textContent =
-    items.length + ' projects · ' +
-    (totalBytes / 1000000).toFixed(1) + ' MB stored';
+    items.length +
+    ' projects · ' +
+    (totalBytes / 1000000).toFixed(1) +
+    ' MB stored';
 
   $('projects').replaceChildren();
 
   if (items.length === 0) {
-    const empty = document.createElement('p');
+
+    const empty =
+      document.createElement('p');
 
     empty.textContent =
       'No creations yet. Generate your first image or cartoon.';
 
     $('projects').append(empty);
+
     return;
   }
 
   for (const project of items) {
-    const card = document.createElement('article');
+
+    const card =
+      document.createElement('article');
+
     card.className = 'project';
 
-    const title = document.createElement('strong');
+    const title =
+      document.createElement('strong');
+
     title.textContent = project.title;
 
-    const details = document.createElement('p');
+    const details =
+      document.createElement('p');
 
     details.textContent =
-      project.kind + ' · ' +
-      (Number(project.bytes || 0) / 1000000).toFixed(2) +
+      project.kind +
+      ' · ' +
+      (
+        Number(project.bytes || 0) /
+        1000000
+      ).toFixed(2) +
       ' MB · ' +
-      new Date(project.created_at).toLocaleDateString();
+      new Date(
+        project.created_at
+      ).toLocaleDateString();
 
-    const actions = document.createElement('div');
+    const actions =
+      document.createElement('div');
+
     actions.className = 'actions';
 
     const availableActions = [
@@ -348,7 +489,9 @@ async function list() {
     ];
 
     for (const [action, label] of availableActions) {
-      const button = document.createElement('button');
+
+      const button =
+        document.createElement('button');
 
       button.type = 'button';
       button.textContent = label;
@@ -358,6 +501,7 @@ async function list() {
       }
 
       button.onclick = async () => {
+
         if (
           action === 'delete' &&
           !confirm(
@@ -370,23 +514,33 @@ async function list() {
         button.disabled = true;
 
         try {
-          const result = await api(action, {
-            id: project.id
-          });
+
+          const result = await api(
+            action,
+            {
+              id: project.id
+            }
+          );
 
           if (action === 'delete') {
+
             await list();
+
             notice('Project deleted successfully.');
 
           } else if (action === 'download') {
-            const link = document.createElement('a');
+
+            const link =
+              document.createElement('a');
 
             link.href = result.url;
             link.rel = 'noreferrer';
             link.download = '';
 
             document.body.append(link);
+
             link.click();
+
             link.remove();
 
             notice(
@@ -394,28 +548,43 @@ async function list() {
             );
 
           } else {
+
             card.querySelector('img,video')?.remove();
 
-            const media = document.createElement(
-              project.kind === 'video' ? 'video' : 'img'
-            );
+            const media =
+              document.createElement(
+                project.kind === 'video'
+                  ? 'video'
+                  : 'img'
+              );
 
             media.src = result.url;
 
             if (project.kind === 'video') {
+
               media.controls = true;
               media.playsInline = true;
+
             } else {
+
               media.alt = project.title;
               media.loading = 'lazy';
             }
 
-            card.insertBefore(media, actions);
+            card.insertBefore(
+              media,
+              actions
+            );
           }
 
         } catch (error) {
-          notice('Project error: ' + error.message);
+
+          notice(
+            'Project error: ' + error.message
+          );
+
         } finally {
+
           button.disabled = false;
         }
       };
@@ -423,200 +592,272 @@ async function list() {
       actions.append(button);
     }
 
-    card.append(title, details, actions);
+    card.append(
+      title,
+      details,
+      actions
+    );
 
     $('projects').append(card);
   }
 }
 
 async function checkConfiguration() {
+
   try {
+
     config = await api('config');
 
-    if (session) mode();
+    if(session)mode();
 
     if (!signingIn && !session) {
-      $('setup').textContent = config.configured
-        ? 'Sign in with your registered email and password.'
-        : 'Server configuration is missing. You can attempt to sign in to see the error.';
+
+      if (config.configured) {
+
+        $('setup').textContent =
+          'Sign in with your registered email and password.';
+
+      } else {
+
+        $('setup').textContent =
+          'Server configuration is missing. You can attempt to sign in to see the error.';
+      }
     }
 
   } catch (error) {
+
     if (!signingIn && !session) {
+
       $('setup').textContent =
-        'Configuration error: ' + error.message;
+        'Configuration error: ' +
+        error.message;
     }
 
   } finally {
+
     if (!signingIn) {
+
       loginButton.disabled = false;
+
       loginButton.removeAttribute('disabled');
+
       loginButton.style.pointerEvents = 'auto';
+
       loginButton.style.cursor = 'pointer';
     }
   }
 }
 
-function clearAudioPreview() {
-  const audio = $('audioPreview');
+function clearAudioPreview(){
+
+  const audio=$('audioPreview');
 
   audio.pause();
-  audio.removeAttribute('src');
-  audio.load();
-  audio.hidden = true;
 
-  $('audioPreviewStatus').textContent =
+  audio.removeAttribute('src');
+
+  audio.load();
+
+  audio.hidden=true;
+
+  $('audioPreviewStatus').textContent=
     'Voice preview uses Cloudflare voice quota; an effect-only preview uses no AI quota.';
 }
 
-$('previewAudio').onclick = async () => {
-  if (busy || !session) return;
+$('previewAudio').onclick=async()=>{
 
-  const form = $('generate');
-  const data = Object.fromEntries(new FormData(form));
+  if(busy||!session)return;
+
+  const form=$('generate');
+
+  const data=Object.fromEntries(new FormData(form));
 
   clearAudioPreview();
 
-  const button = $('previewAudio');
+  const button=$('previewAudio');
 
-  busy = true;
+  busy=true;
 
   mode();
 
-  button.disabled = true;
+  button.disabled=true;
 
-  $('audioPreviewStatus').textContent = 'Preparing audio preview…';
+  $('audioPreviewStatus').textContent=
+    'Preparing audio preview…';
 
-  try {
-    const result = await api('audio_preview', {
-      seconds: data.seconds,
-      dialogue: data.dialogue,
-      speaker: data.speaker,
-      effect: data.effect,
-      effectAt: data.effectAt
+  try{
+
+    const result=await api('audio_preview',{
+      seconds:data.seconds,
+      dialogue:data.dialogue,
+      speaker:data.speaker,
+      effect:data.effect,
+      effectAt:data.effectAt
     });
 
-    if (!session) return;
+    if(!session)return;
 
-    $('audioPreview').src = result.audio;
-    $('audioPreview').hidden = false;
+    $('audioPreview').src=result.audio;
 
-    $('audioPreviewStatus').textContent =
+    $('audioPreview').hidden=false;
+
+    $('audioPreviewStatus').textContent=
       'Press play to hear the preview. Generating video will synthesize the voice again.';
 
-  } catch (e) {
-    $('audioPreviewStatus').textContent = e.message;
+  }catch(e){
 
-  } finally {
-    busy = false;
-    button.disabled = false;
+    $('audioPreviewStatus').textContent=e.message;
+
+  }finally{
+
+    busy=false;
+
+    button.disabled=false;
+
     mode();
   }
 };
 
-function clearReferencePreview() {
-  const preview = $('referencePreview');
+function clearReferencePreview(){
 
-  preview.hidden = true;
+  const preview=$('referencePreview');
+
+  preview.hidden=true;
+
   preview.removeAttribute('src');
 
-  $('referenceStatus').textContent =
+  $('referenceStatus').textContent=
     'Choose a saved scene or upload a complete scene photo above.';
 }
 
-function refreshReferenceChoices() {
-  const select = $('savedReference');
-  const old = select.value;
+function refreshReferenceChoices(){
 
-  select.replaceChildren(new Option('None', ''));
+  const select=$('savedReference');
 
-  for (const p of savedProjects) {
-    select.add(new Option(p.title + ' (' + p.kind + ')', p.id));
+  const old=select.value;
+
+  select.replaceChildren(new Option('None',''));
+
+  for(const p of savedProjects){
+
+    select.add(
+      new Option(p.title+' ('+p.kind+')',p.id)
+    );
   }
 
-  if (savedProjects.some(p => p.id === old)) {
-    select.value = old;
-  } else {
+  if(savedProjects.some(p=>p.id===old)){
+
+    select.value=old;
+
+  }else{
+
     clearReferencePreview();
   }
 }
 
-$('savedReference').onchange = () => {
+$('savedReference').onchange=()=>{
+
   clearReferencePreview();
 
-  if ($('savedReference').value) {
-    $('referenceFile').value = '';
+  if($('savedReference').value){
+
+    $('referenceFile').value='';
   }
 };
 
-$('referenceTime').oninput = clearReferencePreview;
+$('referenceTime').oninput=clearReferencePreview;
 
-$('referenceFile').addEventListener('change', () => {
-  if ($('referenceFile').files.length) {
-    $('savedReference').value = '';
+$('referenceFile').addEventListener('change',()=>{
+
+  if($('referenceFile').files.length){
+
+    $('savedReference').value='';
+
     clearReferencePreview();
   }
 });
 
-$('previewReference').onclick = async () => {
-  if (busy || !session) return;
+$('previewReference').onclick=async()=>{
 
-  const id = $('savedReference').value;
-  const at = Number($('referenceTime').value);
+  if(busy||!session)return;
 
-  if (!id) {
-    $('referenceStatus').textContent = 'Select a saved image or clip.';
+  const id=$('savedReference').value;
+
+  const at=Number($('referenceTime').value);
+
+  if(!id){
+
+    $('referenceStatus').textContent=
+      'Select a saved image or clip.';
+
     return;
   }
 
-  const owner = session;
-  const button = $('previewReference');
+  const owner=session;
 
-  button.disabled = true;
+  const button=$('previewReference');
 
-  try {
-    const result = await api('reference_frame', { id, at });
+  button.disabled=true;
 
-    if (
-      session !== owner ||
-      $('savedReference').value !== id ||
-      Number($('referenceTime').value) !== at
-    ) return;
+  try{
 
-    $('referencePreview').src = result.reference;
-    $('referencePreview').hidden = false;
+    const result=await api('reference_frame',{id,at});
 
-    $('referenceStatus').textContent =
+    if(
+      session!==owner||
+      $('savedReference').value!==id||
+      Number($('referenceTime').value)!==at
+    )return;
+
+    $('referencePreview').src=result.reference;
+
+    $('referencePreview').hidden=false;
+
+    $('referenceStatus').textContent=
       'Starting frame ready. Generate to animate it; the provider may change details.';
 
-  } catch (e) {
-    $('referenceStatus').textContent = e.message;
-  } finally {
-    button.disabled = false;
+  }catch(e){
+
+    $('referenceStatus').textContent=e.message;
+
+  }finally{
+
+    button.disabled=false;
   }
 };
 
-function refreshSceneChoices() {
-  for (const select of $('sceneRows').querySelectorAll('select[data-project]')) {
-    const old = select.value;
+function refreshSceneChoices(){
 
-    select.replaceChildren(new Option('Choose a saved scene', ''));
+  for(const select of $('sceneRows').querySelectorAll(
+    'select[data-project]'
+  )){
 
-    for (const p of savedProjects) {
-      select.add(new Option(p.title + ' (' + p.kind + ')', p.id));
+    const old=select.value;
+
+    select.replaceChildren(
+      new Option('Choose a saved scene','')
+    );
+
+    for(const p of savedProjects){
+
+      select.add(
+        new Option(p.title+' ('+p.kind+')',p.id)
+      );
     }
 
-    select.value = old;
+    select.value=old;
   }
 }
 
-function addScene() {
-  if ($('sceneRows').children.length >= 8) return;
+function addScene(){
 
-  const row = document.createElement('fieldset');
-  row.className = 'scene';
+  if($('sceneRows').children.length>=8)return;
 
-  row.innerHTML = `
+  const row=document.createElement('fieldset');
+
+  row.className='scene';
+
+  row.innerHTML=`
     <legend>Scene</legend>
 
     <label>Saved image or video
@@ -644,8 +885,7 @@ function addScene() {
     </label>
 
     <label>Dialogue (optional)
-      <textarea data-dialogue maxlength="180" rows="2"
-        placeholder="Write what the character says"></textarea>
+      <textarea data-dialogue maxlength="180" rows="2" placeholder="Write what the character says"></textarea>
     </label>
 
     <label>Voice
@@ -658,8 +898,7 @@ function addScene() {
     </label>
 
     <label>Effect starts at (seconds, optional)
-      <input data-effect-at type="number" min="0" max="14.9"
-        step="0.1" placeholder="Automatic">
+      <input data-effect-at type="number" min="0" max="14.9" step="0.1" placeholder="Automatic">
     </label>
 
     <label>Sound effect
@@ -674,44 +913,61 @@ function addScene() {
     <button type="button" data-remove>Remove scene</button>
   `;
 
-  row.querySelector('[data-remove]').onclick = () => row.remove();
+  row.querySelector('[data-remove]').onclick=()=>row.remove();
 
   $('sceneRows').append(row);
 
   refreshSceneChoices();
 }
 
-$('addScene').onclick = addScene;
+$('addScene').onclick=addScene;
 
-$('movieForm').onsubmit = async e => {
+$('movieForm').onsubmit=async e=>{
+
   e.preventDefault();
 
-  if (busy) return;
+  if(busy)return;
 
-  if (!config.movie) {
+  if(!config.movie){
+
     notice('Cloudflare is not configured.');
+
     return;
   }
 
-  const form = e.target;
+  const form=e.target;
 
-  const scenes = [...$('sceneRows').children].map(row => ({
-    id: row.querySelector('[data-project]').value,
-    seconds: Number(row.querySelector('[data-seconds]').value),
-    dialogue: row.querySelector('[data-dialogue]').value,
-    speaker: row.querySelector('[data-speaker]').value,
-    effect: row.querySelector('[data-effect]').value,
-    effectAt: row.querySelector('[data-effect-at]').value,
-    startAt: Number(row.querySelector('[data-start]').value),
-    motion: row.querySelector('[data-motion]').value
+  const scenes=[...$('sceneRows').children].map(row=>({
+
+    id:row.querySelector('[data-project]').value,
+
+    seconds:Number(
+      row.querySelector('[data-seconds]').value
+    ),
+
+    dialogue:row.querySelector('[data-dialogue]').value,
+
+    speaker:row.querySelector('[data-speaker]').value,
+
+    effect:row.querySelector('[data-effect]').value,
+
+    effectAt:row.querySelector('[data-effect-at]').value,
+
+    startAt:Number(
+      row.querySelector('[data-start]').value
+    ),
+
+    motion:row.querySelector('[data-motion]').value
   }));
 
-  if (!scenes.length || scenes.some(s => !s.id)) {
+  if(!scenes.length||scenes.some(s=>!s.id)){
+
     notice('Choose at least one saved scene.');
+
     return;
   }
 
-  busy = true;
+  busy=true;
 
   mode();
 
@@ -719,61 +975,94 @@ $('movieForm').onsubmit = async e => {
     'Creating voices and rendering your watermarked MP4 in the cloud. Keep the page open.'
   );
 
-  try {
-    const result = await api('movie', {
-      title: form.elements.title.value,
+  try{
+
+    const result=await api('movie',{
+
+      title:form.elements.title.value,
+
       scenes,
-      music: form.elements.music.checked,
-      subtitles: form.elements.subtitles?.checked !== false,
-      satire: form.elements.satire.checked,
-      captionMode: form.elements.captionMode.value,
-      transition: form.elements.transition.value
+
+      music:form.elements.music.checked,
+
+      subtitles:form.elements.subtitles?.checked!==false,
+
+      satire:form.elements.satire.checked,
+
+      captionMode:form.elements.captionMode.value,
+
+      transition:form.elements.transition.value
     });
 
     await list();
 
     notice(
-      'Movie saved to your private library. Download before deleting.' +
-      (result.captionTiming === 'estimated'
-        ? ' Some caption timings are estimated.'
-        : '')
+      'Movie saved to your private library. Download before deleting.'+
+      (
+        result.captionTiming==='estimated'
+          ?' Some caption timings are estimated.'
+          :''
+      )
     );
 
-  } catch (error) {
-    notice('Movie error: ' + error.message);
-  } finally {
-    busy = false;
+  }catch(error){
+
+    notice('Movie error: '+error.message);
+
+  }finally{
+
+    busy=false;
+
     mode();
   }
 };
 
-async function encodeReference(file) {
-  if (
-    !['image/jpeg', 'image/png', 'image/webp'].includes(file.type) ||
-    file.size > 15000000
-  ) {
-    throw new Error('Choose a JPEG, PNG or WebP image under 15 MB.');
+async function encodeReference(file){
+
+  if(
+    !['image/jpeg','image/png','image/webp'].includes(file.type)||
+    file.size>15000000
+  ){
+
+    throw new Error(
+      'Choose a JPEG, PNG or WebP image under 15 MB.'
+    );
   }
 
-  const img = await createImageBitmap(file);
+  const img=await createImageBitmap(file);
 
-  try {
-    const scale = Math.min(1, 704 / Math.max(img.width, img.height));
+  try{
 
-    const canvas = document.createElement('canvas');
+    const scale=Math.min(
+      1,704/Math.max(img.width,img.height)
+    );
 
-    canvas.width = Math.max(1, Math.round(img.width * scale));
-    canvas.height = Math.max(1, Math.round(img.height * scale));
+    const canvas=document.createElement('canvas');
 
-    const ctx = canvas.getContext('2d');
+    canvas.width=Math.max(
+      1,Math.round(img.width*scale)
+    );
 
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    canvas.height=Math.max(
+      1,Math.round(img.height*scale)
+    );
 
-    return canvas.toDataURL('image/jpeg', 0.85);
+    const ctx=canvas.getContext('2d');
 
-  } finally {
+    ctx.fillStyle='#fff';
+
+    ctx.fillRect(
+      0,0,canvas.width,canvas.height
+    );
+
+    ctx.drawImage(
+      img,0,0,canvas.width,canvas.height
+    );
+
+    return canvas.toDataURL('image/jpeg',0.85);
+
+  }finally{
+
     img.close();
   }
 }
