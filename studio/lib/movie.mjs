@@ -1,9 +1,15 @@
-import { mkdtemp, writeFile, readFile, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { execFile } from 'node:child_process';
-import { promisify } from 'node:util';
+import {
+  mkdtemp,
+  writeFile,
+  readFile,
+  rm
+} from 'node:fs/promises';
+
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {execFile} from 'node:child_process';
+import {promisify} from 'node:util';
 
 const logoPath = fileURLToPath(
   new URL('../assets/trish-logo.png', import.meta.url)
@@ -16,7 +22,7 @@ const fontPath = fileURLToPath(
 const run = promisify(execFile);
 
 const fail = (status, message) =>
-  Object.assign(new Error(message), { status });
+  Object.assign(new Error(message), {status});
 
 export function outputSize(ratio) {
   const sizes = {
@@ -32,6 +38,8 @@ export function outputSize(ratio) {
     : sizes.original;
 }
 
+// Subtitle formatting
+
 function wrapCaption(text, w, h) {
   const size = Math.max(
     15,
@@ -44,13 +52,15 @@ function wrapCaption(text, w, h) {
   );
 
   const words = String(text).trim().split(/\s+/);
-
   const lines = [];
 
   let line = '';
 
   for (const word of words) {
-    if (line && line.length + word.length + 1 > max) {
+    if (
+      line &&
+      line.length + word.length + 1 > max
+    ) {
       lines.push(line);
       line = '';
     }
@@ -66,7 +76,14 @@ function wrapCaption(text, w, h) {
   };
 }
 
-async function captionFilters(dir, i, s, satire, w, h) {
+async function captionFilters(
+  dir,
+  i,
+  s,
+  satire,
+  w,
+  h
+) {
   const filters = [];
 
   const size = Math.max(
@@ -79,7 +96,8 @@ async function captionFilters(dir, i, s, satire, w, h) {
       "drawtext=fontfile=" + fontPath +
       ":text='AI-GENERATED FICTIONAL SATIRE'" +
       ":fontsize=" + size +
-      ":fontcolor=white:box=1:boxcolor=black@0.78" +
+      ":fontcolor=white" +
+      ":box=1:boxcolor=black@0.78" +
       ":boxborderw=6:x=14:y=14"
     );
   }
@@ -88,7 +106,11 @@ async function captionFilters(dir, i, s, satire, w, h) {
     Array.isArray(s.cues) && s.cues.length
       ? s.cues.slice(0, 36)
       : s.subtitle
-        ? [{ text: s.subtitle, start: 0, end: s.seconds }]
+        ? [{
+            text: s.subtitle,
+            start: 0,
+            end: s.seconds
+          }]
         : [];
 
   for (const [j, cue] of cues.entries()) {
@@ -97,7 +119,10 @@ async function captionFilters(dir, i, s, satire, w, h) {
         ? (Number(s.voiceDelay) || 0) / 1000
         : 0;
 
-    const from = Math.max(0, Number(cue.start) + delay);
+    const from = Math.max(
+      0,
+      Number(cue.start) + delay
+    );
 
     const to = Math.min(
       s.seconds,
@@ -113,18 +138,24 @@ async function captionFilters(dir, i, s, satire, w, h) {
 
     const c = wrapCaption(cue.text, w, h);
 
-    const path = join(dir, 'caption-' + i + '-' + j + '.txt');
+    const path = join(
+      dir,
+      'caption-' + i + '-' + j + '.txt'
+    );
 
     await writeFile(path, c.text);
 
     filters.push(
       "drawtext=fontfile=" + fontPath +
       ":textfile=" + path +
-      ":expansion=none:fontsize=" + c.size +
-      ":fontcolor=white:borderw=2:bordercolor=black" +
-      ":box=1:boxcolor=black@0.62:boxborderw=9" +
-      ":line_spacing=5:x=(w-tw)/2:y=h-th-" +
-      Math.round(h * 0.065) +
+      ":expansion=none" +
+      ":fontsize=" + c.size +
+      ":fontcolor=white" +
+      ":borderw=2:bordercolor=black" +
+      ":box=1:boxcolor=black@0.62" +
+      ":boxborderw=9:line_spacing=5" +
+      ":x=(w-tw)/2" +
+      ":y=h-th-" + Math.round(h * 0.065) +
       ":enable='between(t," +
       from.toFixed(3) + "," +
       to.toFixed(3) + ")'"
@@ -136,9 +167,12 @@ async function captionFilters(dir, i, s, satire, w, h) {
     : '';
 }
 
+// Sound effects
+
 function soundEffect(kind) {
   const rate = 44100;
   const n = rate * 2;
+
   const b = Buffer.alloc(44 + n * 2);
 
   b.write('RIFF', 0);
@@ -168,7 +202,8 @@ function soundEffect(kind) {
           : 0;
 
       const attack =
-        (Math.random() * 2 - 1) * Math.exp(-t * 75);
+        (Math.random() * 2 - 1) *
+        Math.exp(-t * 75);
 
       const rattle =
         t > 0.07
@@ -187,26 +222,27 @@ function soundEffect(kind) {
     }
 
     if (kind === 'pen') {
-      v =
-        (
-          Math.sin(2 * Math.PI * 1600 * t) * 0.4 +
-          Math.sin(2 * Math.PI * 2900 * t) * 0.25
-        ) * Math.exp(-t * 33);
+      v = (
+        Math.sin(2 * Math.PI * 1600 * t) * 0.4 +
+        Math.sin(2 * Math.PI * 2900 * t) * 0.25
+      ) * Math.exp(-t * 33);
     }
 
     if (kind === 'laugh') {
       const a = t % 0.29;
 
-      v =
-        (
-          Math.sin(
-            2 * Math.PI *
-            (180 + 40 * Math.sin(t * 9)) * t
-          ) +
-          0.4 * Math.sin(2 * Math.PI * 520 * t)
-        ) *
-        Math.sin(Math.PI * Math.min(1, a / 0.24)) *
-        Math.exp(-t * 1.5) * 0.35;
+      v = (
+        Math.sin(
+          2 * Math.PI *
+          (180 + 40 * Math.sin(t * 9)) * t
+        ) +
+        0.4 * Math.sin(2 * Math.PI * 520 * t)
+      ) *
+      Math.sin(
+        Math.PI * Math.min(1, a / 0.24)
+      ) *
+      Math.exp(-t * 1.5) *
+      0.35;
     }
 
     b.writeInt16LE(
@@ -220,6 +256,8 @@ function soundEffect(kind) {
   return b;
 }
 
+// FFmpeg connection
+
 async function ffmpegBin() {
   return process.env.FFMPEG_PATH ||
     (await import('ffmpeg-static')).default;
@@ -229,19 +267,23 @@ async function hasAudio(input, startAt = 0) {
   const bin = await ffmpegBin();
 
   try {
-    await run(bin, [
-      '-hide_banner',
-      '-loglevel', 'error',
-      '-ss', String(startAt),
-      '-i', input,
-      '-map', '0:a:0',
-      '-t', '0.1',
-      '-f', 'null',
-      '-'
-    ], {
-      timeout: 10000,
-      maxBuffer: 1024 * 1024
-    });
+    await run(
+      bin,
+      [
+        '-hide_banner',
+        '-loglevel', 'error',
+        '-ss', String(startAt),
+        '-i', input,
+        '-map', '0:a:0',
+        '-t', '0.1',
+        '-f', 'null',
+        '-'
+      ],
+      {
+        timeout: 10000,
+        maxBuffer: 1024 * 1024
+      }
+    );
 
     return true;
 
@@ -258,18 +300,22 @@ async function ffmpeg(args) {
   }
 
   try {
-    await run(bin, [
-      '-hide_banner',
-      '-loglevel', 'error',
-      '-y',
-      '-threads', '2',
-      '-filter_threads', '1',
-      '-filter_complex_threads', '1',
-      ...args
-    ], {
-      timeout: 75000,
-      maxBuffer: 1024 * 1024
-    });
+    await run(
+      bin,
+      [
+        '-hide_banner',
+        '-loglevel', 'error',
+        '-y',
+        '-threads', '2',
+        '-filter_threads', '1',
+        '-filter_complex_threads', '1',
+        ...args
+      ],
+      {
+        timeout: 75000,
+        maxBuffer: 1024 * 1024
+      }
+    );
 
   } catch (e) {
     console.error(
@@ -284,6 +330,69 @@ async function ffmpeg(args) {
   }
 }
 
+// V13.1 — CLEARER AND SLOWER VOICES
+
+export async function prepareClearVoice(data) {
+  if (
+    !Buffer.isBuffer(data) ||
+    !data.length ||
+    data.length > 3000000
+  ) {
+    throw fail(400, 'Invalid voice audio.');
+  }
+
+  const dir = await mkdtemp(
+    join(tmpdir(), 'trish-clear-voice-')
+  );
+
+  try {
+    const input = join(dir, 'input.mp3');
+    const out = join(dir, 'clear.mp3');
+
+    await writeFile(input, data);
+
+    await ffmpeg([
+      '-i', input,
+      '-vn',
+
+      '-af',
+
+      'atempo=0.85,' +
+      'highpass=f=80,' +
+      'acompressor=threshold=0.08:ratio=3:attack=8:release=120:makeup=2,' +
+      'loudnorm=I=-16:TP=-1.5:LRA=7,' +
+      'aresample=44100',
+
+      '-ac', '2',
+      '-c:a', 'libmp3lame',
+      '-b:a', '128k',
+      out
+    ]);
+
+    const result = await readFile(out);
+
+    if (
+      !result.length ||
+      result.length > 3000000
+    ) {
+      throw fail(
+        502,
+        'Processed voice is empty or too large.'
+      );
+    }
+
+    return result;
+
+  } finally {
+    await rm(dir, {
+      recursive: true,
+      force: true
+    });
+  }
+}
+
+// Measure the actual speech duration
+
 export async function audioDuration(data) {
   const dir = await mkdtemp(
     join(tmpdir(), 'trish-audio-')
@@ -296,19 +405,23 @@ export async function audioDuration(data) {
 
     const bin = await ffmpegBin();
 
-    const { stdout } = await run(bin, [
-      '-hide_banner',
-      '-loglevel', 'error',
-      '-i', file,
-      '-map', '0:a:0',
-      '-progress', 'pipe:1',
-      '-nostats',
-      '-f', 'null',
-      '-'
-    ], {
-      timeout: 15000,
-      maxBuffer: 1024 * 1024
-    });
+    const {stdout} = await run(
+      bin,
+      [
+        '-hide_banner',
+        '-loglevel', 'error',
+        '-i', file,
+        '-map', '0:a:0',
+        '-progress', 'pipe:1',
+        '-nostats',
+        '-f', 'null',
+        '-'
+      ],
+      {
+        timeout: 15000,
+        maxBuffer: 1024 * 1024
+      }
+    );
 
     const times = [
       ...stdout.matchAll(/out_time_us=(\d+)/g)
@@ -337,7 +450,10 @@ export async function audioDuration(data) {
 }
 
 export function estimatedCues(text, duration) {
-  const words = text.trim().split(/\s+/).filter(Boolean);
+  const words = text
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
 
   return words.map((word, i) => ({
     text: word,
@@ -345,6 +461,8 @@ export function estimatedCues(text, duration) {
     end: (i + 1) * duration / words.length
   }));
 }
+
+// Improved audio preview
 
 export async function previewAudio({
   audio,
@@ -359,12 +477,10 @@ export async function previewAudio({
 
   try {
     const args = [];
-
     const out = join(dir, 'preview.mp3');
 
     if (audio) {
       const file = join(dir, 'voice.mp3');
-
       await writeFile(file, audio);
 
       args.push('-i', file);
@@ -372,7 +488,8 @@ export async function previewAudio({
     } else {
       args.push(
         '-f', 'lavfi',
-        '-i', 'anullsrc=channel_layout=stereo:sample_rate=44100'
+        '-i',
+        'anullsrc=channel_layout=stereo:sample_rate=44100'
       );
     }
 
@@ -380,7 +497,8 @@ export async function previewAudio({
       '[0:a]aresample=44100,aformat=channel_layouts=stereo' +
       (
         audio
-          ? ',volume=0.85,adelay=' + voiceDelay + ':all=1'
+          ? ',volume=1.0,adelay=' +
+            voiceDelay + ':all=1'
           : ''
       ) +
       ',apad[a]';
@@ -399,12 +517,20 @@ export async function previewAudio({
         Math.min(seconds * 1000 - 100, effectAt)
       );
 
+      // Lower effects whenever speech is present.
+
+      const effectVolume = audio
+        ? (effect === 'bang' ? 0.55 : 0.35)
+        : (effect === 'bang' ? 1.5 : 0.9);
+
       graph +=
-        ';[1:a]aresample=44100,aformat=channel_layouts=stereo' +
-        ',volume=' + (effect === 'bang' ? 1.5 : 0.9) +
-        ',adelay=' + Math.round(delay) + ':all=1[fx]' +
-        ';[a][fx]amix=inputs=2:duration=first:normalize=0' +
-        ',alimiter=limit=0.95:level=false[final]';
+        ';[1:a]aresample=44100,' +
+        'aformat=channel_layouts=stereo,' +
+        'volume=' + effectVolume +
+        ',adelay=' + Math.round(delay) +
+        ':all=1[fx];' +
+        '[a][fx]amix=inputs=2:duration=first:normalize=0,' +
+        'alimiter=limit=0.95:level=false[final]';
 
       output = '[final]';
     }
@@ -429,7 +555,13 @@ export async function previewAudio({
   }
 }
 
-export async function referenceFrame(data, mime, at = 3) {
+// Extract reference image
+
+export async function referenceFrame(
+  data,
+  mime,
+  at = 3
+) {
   const dir = await mkdtemp(
     join(tmpdir(), 'trish-ref-')
   );
@@ -447,13 +579,18 @@ export async function referenceFrame(data, mime, at = 3) {
     await writeFile(input, data);
 
     await ffmpeg([
-      ...(mime.startsWith('video/')
-        ? ['-ss', String(at)]
-        : []),
+      ...(
+        mime.startsWith('video/')
+          ? ['-ss', String(at)]
+          : []
+      ),
+
       '-i', input,
       '-frames:v', '1',
+
       '-vf',
       'scale=768:768:force_original_aspect_ratio=decrease:force_divisible_by=2',
+
       '-q:v', '3',
       output
     ]);
@@ -478,6 +615,8 @@ export async function referenceFrame(data, mime, at = 3) {
     });
   }
 }
+
+// Movie renderer
 
 export async function renderMovie(
   scenes,
@@ -504,16 +643,21 @@ export async function renderMovie(
       const input = join(
         dir,
         'source' + i +
-        (s.mime.startsWith('image/') ? '.jpg' : '.mp4')
+        (
+          s.mime.startsWith('image/')
+            ? '.jpg'
+            : '.mp4'
+        )
       );
 
       const audio = join(dir, 'voice' + i + '.mp3');
-
       const out = join(dir, 'scene' + i + '.mp4');
 
       await writeFile(input, s.data);
 
-      if (s.audio) await writeFile(audio, s.audio);
+      if (s.audio) {
+        await writeFile(audio, s.audio);
+      }
 
       const sourceAudio =
         !s.audio &&
@@ -523,7 +667,10 @@ export async function renderMovie(
       const duration = s.seconds;
 
       const voiceDelay = s.audio
-        ? Math.max(0, Math.round(Number(s.voiceDelay) || 0))
+        ? Math.max(
+            0,
+            Math.round(Number(s.voiceDelay) || 0)
+          )
         : 0;
 
       const args = s.mime.startsWith('image/')
@@ -533,55 +680,68 @@ export async function renderMovie(
             '-i', input
           ]
         : [
-            ...(s.startAt
-              ? ['-ss', String(s.startAt)]
-              : []),
-            ...(s.motion === 'loop'
-              ? ['-stream_loop', '-1']
-              : []),
+            ...(
+              s.startAt
+                ? ['-ss', String(s.startAt)]
+                : []
+            ),
+            ...(
+              s.motion === 'loop'
+                ? ['-stream_loop', '-1']
+                : []
+            ),
             '-i', input
           ];
 
       if (s.audio) {
         args.push('-i', audio);
-
       } else {
         args.push(
           '-f', 'lavfi',
-          '-i', 'anullsrc=channel_layout=stereo:sample_rate=44100'
+          '-i',
+          'anullsrc=channel_layout=stereo:sample_rate=44100'
         );
       }
 
       if (music) {
         args.push(
           '-f', 'lavfi',
-          '-i', 'sine=frequency=220:sample_rate=44100'
+          '-i',
+          'sine=frequency=220:sample_rate=44100'
         );
       }
 
       let base =
         'scale=' + w + ':' + h +
         ':force_original_aspect_ratio=decrease' +
-        ':force_divisible_by=2' +
-        ',pad=' + w + ':' + h + ':(ow-iw)/2:(oh-ih)/2' +
-        ',setsar=1,fps=24' +
+        ':force_divisible_by=2,' +
+        'pad=' + w + ':' + h +
+        ':(ow-iw)/2:(oh-ih)/2,' +
+        'setsar=1,fps=24' +
         (
-          s.mime.startsWith('video/') && s.motion !== 'loop'
-            ? ',tpad=stop_mode=clone:stop_duration=' + duration
+          s.mime.startsWith('video/') &&
+          s.motion !== 'loop'
+            ? ',tpad=stop_mode=clone:stop_duration=' +
+              duration
             : ''
         );
 
-      if (transition === 'fade' && scenes.length > 1) {
+      if (
+        transition === 'fade' &&
+        scenes.length > 1
+      ) {
         base +=
-          ',fade=t=in:st=0:d=0.25' +
-          ',fade=t=out:st=' +
+          ',fade=t=in:st=0:d=0.25,' +
+          'fade=t=out:st=' +
           Math.max(0, duration - 0.25) +
           ':d=0.25';
       }
 
       let effectIndex;
 
-      if (['bang', 'pen', 'laugh'].includes(s.effect)) {
+      if (
+        ['bang', 'pen', 'laugh'].includes(s.effect)
+      ) {
         const effectFile = join(
           dir,
           'effect' + i + '.wav'
@@ -608,31 +768,44 @@ export async function renderMovie(
       );
 
       const captions = await captionFilters(
-        dir, i, s, satire, w, h
+        dir,
+        i,
+        s,
+        satire,
+        w,
+        h
       );
 
       const videoGraph =
-        '[0:v]' + base + '[base];[' +
-        index + ':v]format=rgba,scale=' +
-        logoSize + ':-1[brand];' +
+        '[0:v]' + base + '[base];' +
+        '[' + index + ':v]' +
+        'format=rgba,scale=' + logoSize +
+        ':-1[brand];' +
         '[base][brand]overlay=W-w-14:14' +
         captions + '[v]';
 
+      // V13.1 — preserve normalized voice loudness
+
       let graph =
-        videoGraph + ';[' +
-        (sourceAudio ? '0' : '1') +
-        ':a]aresample=44100,aformat=channel_layouts=stereo' +
+        videoGraph +
+        ';[' + (sourceAudio ? '0' : '1') + ':a]' +
+        'aresample=44100,' +
+        'aformat=channel_layouts=stereo' +
+
         (
           s.audio
-            ? ',volume=0.85,adelay=' +
+            ? ',volume=1.0,adelay=' +
               voiceDelay + ':all=1'
             : ''
         ) +
+
         ',apad[a]' +
+
         (
           music
-            ? ';[2:a]volume=0.025,afade=t=in:d=0.4[m]' +
-              ';[a][m]amix=inputs=2:duration=first:normalize=0[mix]'
+            ? ';[2:a]volume=0.025,' +
+              'afade=t=in:d=0.4[m];' +
+              '[a][m]amix=inputs=2:duration=first:normalize=0[mix]'
             : ''
         );
 
@@ -650,36 +823,52 @@ export async function renderMovie(
           )
         );
 
+        const effectVolume = s.audio
+          ? (s.effect === 'bang' ? 0.55 : 0.35)
+          : (s.effect === 'bang' ? 1.5 : 0.9);
+
         graph +=
-          ';[' + effectIndex +
-          ':a]aresample=44100,aformat=channel_layouts=stereo' +
-          ',volume=' + (s.effect === 'bang' ? 1.5 : 0.9) +
-          ',adelay=' + Math.round(delay) + ':all=1[fx];' +
+          ';[' + effectIndex + ':a]' +
+          'aresample=44100,' +
+          'aformat=channel_layouts=stereo,' +
+          'volume=' + effectVolume +
+          ',adelay=' + Math.round(delay) +
+          ':all=1[fx];' +
+
           outputAudio +
-          '[fx]amix=inputs=2:duration=first:normalize=0' +
-          ',alimiter=limit=0.95:level=false[final]';
+          '[fx]amix=inputs=2:duration=first:normalize=0,' +
+          'alimiter=limit=0.95:level=false[final]';
 
         outputAudio = '[final]';
       }
 
       await ffmpeg([
         ...args,
+
         '-filter_complex', graph,
+
         '-map', '[v]',
         '-map', outputAudio,
+
         '-t', String(duration),
+
         '-c:v', 'libx264',
         '-preset', 'ultrafast',
         '-crf', '26',
         '-pix_fmt', 'yuv420p',
+
         '-c:a', 'aac',
         '-b:a', '96k',
+
         '-movflags', '+faststart',
+
         out
       ]);
 
       files.push(out);
     }
+
+    // Original 3-second Trish logo outro
 
     if (outro) {
       const end = join(dir, 'outro.mp4');
@@ -690,14 +879,16 @@ export async function renderMovie(
 
       const filter =
         '[0:v]format=yuv420p[bg];' +
-        '[1:v]format=rgba,scale=' + logoSize +
-        ':-1[brand];' +
-        '[bg][brand]overlay=(W-w)/2:(H-h)/2' +
-        ',fade=t=in:st=0:d=0.35' +
-        ',fade=t=out:st=2.65:d=0.35' +
+        '[1:v]format=rgba,scale=' +
+        logoSize + ':-1[brand];' +
+        '[bg][brand]overlay=(W-w)/2:(H-h)/2,' +
+        'fade=t=in:st=0:d=0.35,' +
+        'fade=t=out:st=2.65:d=0.35' +
+
         (
           satire
-            ? ",drawtext=fontfile=" + fontPath +
+            ? ",drawtext=fontfile=" +
+              fontPath +
               ":text='AI-GENERATED FICTIONAL SATIRE'" +
               ":fontsize=" +
               Math.max(
@@ -707,25 +898,39 @@ export async function renderMovie(
               ":fontcolor=white:x=(w-tw)/2:y=h-th-12"
             : ''
         ) +
+
         '[v]';
 
       await ffmpeg([
         '-f', 'lavfi',
-        '-i', 'color=c=0x13091f:s=' + w + 'x' + h + ':r=24',
+
+        '-i',
+        'color=c=0x13091f:s=' +
+        w + 'x' + h + ':r=24',
+
         '-i', logoPath,
+
         '-f', 'lavfi',
-        '-i', 'anullsrc=channel_layout=stereo:sample_rate=44100',
+        '-i',
+        'anullsrc=channel_layout=stereo:sample_rate=44100',
+
         '-filter_complex', filter,
+
         '-map', '[v]',
         '-map', '2:a',
+
         '-t', '3',
+
         '-c:v', 'libx264',
         '-preset', 'ultrafast',
         '-crf', '26',
         '-pix_fmt', 'yuv420p',
+
         '-c:a', 'aac',
         '-b:a', '96k',
+
         '-movflags', '+faststart',
+
         end
       ]);
 
@@ -769,16 +974,19 @@ export async function renderMovie(
   }
 }
 
-export async function splitForLipSync(data, seconds) {
+// Experimental lip synchronization
+
+export async function splitForLipSync(
+  data,
+  seconds
+) {
   const dir = await mkdtemp(
     join(tmpdir(), 'trish-lipsync-')
   );
 
   try {
     const source = join(dir, 'source.mp4');
-
     const video = join(dir, 'video.mp4');
-
     const audio = join(dir, 'audio.wav');
 
     await writeFile(source, data);
