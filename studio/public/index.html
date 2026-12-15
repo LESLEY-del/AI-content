@@ -26,7 +26,7 @@
   <script defer src="/director.js?v=9"></script>
   <script defer src="/cinema.js?v=8"></script>
   <script defer src="/film.js?v=9"></script>
-  <script defer src="/quick-edit.js?v=11"></script>
+  <script defer src="/quick-edit.js?v=12"></script>
 
 </head>
 
@@ -73,6 +73,7 @@
       <form id="login">
 
         <label>
+
           Email
 
           <input
@@ -84,6 +85,7 @@
         </label>
 
         <label>
+
           Password
 
           <input
@@ -95,7 +97,9 @@
         </label>
 
         <button type="submit" class="primary">
+
           Sign in →
+
         </button>
 
       </form>
@@ -233,7 +237,9 @@
               <fieldset class="scene">
 
                 <legend>
+
                   V8 · Scene continuity
+
                 </legend>
 
                 <label>
@@ -314,7 +320,9 @@
               <fieldset class="scene">
 
                 <legend>
+
                   V8 · Clip dialogue and sound
+
                 </legend>
 
                 <label>
@@ -383,7 +391,8 @@
 
                 <label>
 
-                  Effect starts at (seconds, optional)
+                  Effect starts at
+                  (seconds, optional)
 
                   <input
                     name="effectAt"
@@ -439,7 +448,7 @@
                     </option>
 
                     <option value="line" selected>
-                      Full line (recommended for readability)
+                      Full line (recommended)
                     </option>
 
                   </select>
@@ -459,14 +468,14 @@
 
                 <small>
 
-                  Voice-over uses generic synthetic
-                  voices, not the real person's voice.
+                  Voice-over uses generic synthetic voices,
+                  not the real person's voice.
 
                   Mouth motion is not synchronized
                   automatically.
 
-                  Use experimental Lip Sync on
-                  a saved single-speaker close-up.
+                  Use experimental Lip Sync on a
+                  saved single-speaker close-up.
 
                   Keep dialogue under 10 words for
                   5 seconds or 16 words for 8 seconds.
@@ -520,12 +529,10 @@
 
             <p>
 
-              Choose up to 8 saved images
-              or AI video clips.
+              Choose up to 8 saved images or AI video clips.
 
-              Images remain still; choose whether
-              a short video freezes its last
-              frame or loops.
+              Images remain still. Choose whether a short
+              video freezes its last frame or loops.
 
               Each scene can have a synthetic voice.
 
@@ -586,7 +593,7 @@
                 </option>
 
                 <option value="line" selected>
-                  Full line (recommended for readability)
+                  Full line (recommended)
                 </option>
 
               </select>
@@ -610,8 +617,7 @@
                 type="checkbox"
                 name="music">
 
-              Add a quiet synthesized
-              background tone
+              Add a quiet synthesized background tone
 
             </label>
 
@@ -664,8 +670,8 @@
             Your projects will appear here.
           </p>
 
-          <!-- V11 Quick Video Editor is
-               automatically inserted here. -->
+          <!-- V12 editor is automatically inserted
+               by quick-edit.js -->
 
           <div id="projects"></div>
 
