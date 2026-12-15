@@ -330,7 +330,7 @@ async function ffmpeg(args) {
   }
 }
 
-// V13.1 — CLEARER AND SLOWER VOICES
+// V13.2 — CLEARER VOICE WITH NATURAL SPEAKING SPEED
 
 export async function prepareClearVoice(data) {
   if (
@@ -357,7 +357,7 @@ export async function prepareClearVoice(data) {
 
       '-af',
 
-      'atempo=0.85,' +
+      'atempo=0.92,' +
       'highpass=f=80,' +
       'acompressor=threshold=0.08:ratio=3:attack=8:release=120:makeup=2,' +
       'loudnorm=I=-16:TP=-1.5:LRA=7,' +
@@ -391,7 +391,7 @@ export async function prepareClearVoice(data) {
   }
 }
 
-// Measure the actual speech duration
+// Measure actual speech duration
 
 export async function audioDuration(data) {
   const dir = await mkdtemp(
@@ -462,7 +462,7 @@ export function estimatedCues(text, duration) {
   }));
 }
 
-// Improved audio preview
+// Audio preview
 
 export async function previewAudio({
   audio,
@@ -481,6 +481,7 @@ export async function previewAudio({
 
     if (audio) {
       const file = join(dir, 'voice.mp3');
+
       await writeFile(file, audio);
 
       args.push('-i', file);
@@ -517,7 +518,7 @@ export async function previewAudio({
         Math.min(seconds * 1000 - 100, effectAt)
       );
 
-      // Lower effects whenever speech is present.
+      // Keep sound effects below the speaking voice.
 
       const effectVolume = audio
         ? (effect === 'bang' ? 0.55 : 0.35)
@@ -555,7 +556,7 @@ export async function previewAudio({
   }
 }
 
-// Extract reference image
+// Extract reference frame
 
 export async function referenceFrame(
   data,
@@ -603,7 +604,10 @@ export async function referenceFrame(
     });
 
     if (image.length > 1000000) {
-      throw fail(413, 'Extracted reference is too large.');
+      throw fail(
+        413,
+        'Extracted reference is too large.'
+      );
     }
 
     return image;
@@ -685,11 +689,13 @@ export async function renderMovie(
                 ? ['-ss', String(s.startAt)]
                 : []
             ),
+
             ...(
               s.motion === 'loop'
                 ? ['-stream_loop', '-1']
                 : []
             ),
+
             '-i', input
           ];
 
@@ -715,9 +721,12 @@ export async function renderMovie(
         'scale=' + w + ':' + h +
         ':force_original_aspect_ratio=decrease' +
         ':force_divisible_by=2,' +
+
         'pad=' + w + ':' + h +
         ':(ow-iw)/2:(oh-ih)/2,' +
+
         'setsar=1,fps=24' +
+
         (
           s.mime.startsWith('video/') &&
           s.motion !== 'loop'
@@ -732,6 +741,7 @@ export async function renderMovie(
       ) {
         base +=
           ',fade=t=in:st=0:d=0.25,' +
+
           'fade=t=out:st=' +
           Math.max(0, duration - 0.25) +
           ':d=0.25';
@@ -778,17 +788,21 @@ export async function renderMovie(
 
       const videoGraph =
         '[0:v]' + base + '[base];' +
+
         '[' + index + ':v]' +
         'format=rgba,scale=' + logoSize +
         ':-1[brand];' +
+
         '[base][brand]overlay=W-w-14:14' +
         captions + '[v]';
 
-      // V13.1 — preserve normalized voice loudness
+      // Preserve improved dialogue volume.
 
       let graph =
         videoGraph +
+
         ';[' + (sourceAudio ? '0' : '1') + ':a]' +
+
         'aresample=44100,' +
         'aformat=channel_layouts=stereo' +
 
@@ -828,14 +842,19 @@ export async function renderMovie(
           : (s.effect === 'bang' ? 1.5 : 0.9);
 
         graph +=
+
           ';[' + effectIndex + ':a]' +
+
           'aresample=44100,' +
           'aformat=channel_layouts=stereo,' +
+
           'volume=' + effectVolume +
+
           ',adelay=' + Math.round(delay) +
           ':all=1[fx];' +
 
           outputAudio +
+
           '[fx]amix=inputs=2:duration=first:normalize=0,' +
           'alimiter=limit=0.95:level=false[final]';
 
@@ -879,9 +898,12 @@ export async function renderMovie(
 
       const filter =
         '[0:v]format=yuv420p[bg];' +
+
         '[1:v]format=rgba,scale=' +
         logoSize + ':-1[brand];' +
+
         '[bg][brand]overlay=(W-w)/2:(H-h)/2,' +
+
         'fade=t=in:st=0:d=0.35,' +
         'fade=t=out:st=2.65:d=0.35' +
 
@@ -889,13 +911,17 @@ export async function renderMovie(
           satire
             ? ",drawtext=fontfile=" +
               fontPath +
+
               ":text='AI-GENERATED FICTIONAL SATIRE'" +
+
               ":fontsize=" +
               Math.max(
                 14,
                 Math.round(Math.min(w, h) * 0.033)
               ) +
+
               ":fontcolor=white:x=(w-tw)/2:y=h-th-12"
+
             : ''
         ) +
 
@@ -911,6 +937,7 @@ export async function renderMovie(
         '-i', logoPath,
 
         '-f', 'lavfi',
+
         '-i',
         'anullsrc=channel_layout=stereo:sample_rate=44100',
 
