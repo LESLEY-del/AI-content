@@ -1,5 +1,5 @@
-/* TRISH CREATIVE STUDIO V10
-   Quick Video Editor */
+/* TRISH CREATIVE STUDIO V11
+   Quick Video Editor with Branded Narration */
 
 (() => {
 
@@ -11,7 +11,8 @@
     document.getElementById('quickEdit')
   ) return;
 
-  const panel = document.createElement('section');
+  const panel =
+    document.createElement('section');
 
   panel.id = 'quickEdit';
 
@@ -19,31 +20,25 @@
 
   panel.innerHTML = `
 
-    <h2>V10 · Quick Video Editor</h2>
+    <h2>V11 · Quick Video Editor</h2>
 
     <p>
-      Improve your existing videos without uploading
-      pictures or writing new prompts.
+      Edit your existing video and add
+      your branded opening narration.
     </p>
 
     <label>
-
       Choose an existing video
 
       <select data-video>
-
         <option value="">
           Select a video
         </option>
-
       </select>
-
     </label>
 
     <button type="button" data-preview>
-
       Preview original
-
     </button>
 
     <video
@@ -55,7 +50,6 @@
     </video>
 
     <label>
-
       Automatic edit
 
       <select data-preset>
@@ -106,6 +100,68 @@
 
     </label>
 
+    <fieldset class="scene">
+
+      <legend>
+        V11 · Branded opening
+      </legend>
+
+      <label class="check">
+
+        <input
+          type="checkbox"
+          data-intro
+          checked>
+
+        Show my logo before the video
+
+      </label>
+
+      <label>
+
+        What should the female voice say?
+
+        <textarea
+          data-intro-text
+          maxlength="150"
+          rows="3"
+          placeholder="POV: What will our president do when other countries turn on us?"></textarea>
+
+      </label>
+
+      <label>
+
+        Female synthetic voice
+
+        <select data-intro-voice>
+
+          <option value="asteria">
+            Asteria
+          </option>
+
+          <option value="luna">
+            Luna
+          </option>
+
+        </select>
+
+      </label>
+
+      <small>
+
+        Leave the line blank for a silent
+        3-second logo opening.
+
+        Narrated introductions use your
+        existing Cloudflare voice quota.
+
+        The existing video and its original
+        outro follow the opening.
+
+      </small>
+
+    </fieldset>
+
     <details>
 
       <summary>
@@ -114,7 +170,7 @@
 
       <label>
 
-        Start time (seconds)
+        Start (seconds)
 
         <input
           data-start
@@ -128,7 +184,7 @@
 
       <label>
 
-        End time (leave blank to keep ending)
+        End (seconds, blank keeps the ending)
 
         <input
           data-end
@@ -158,16 +214,19 @@
 
     <small>
 
-      No new AI generation is required.
+      No new video AI generation.
 
-      Your original video remains saved.
+      Intro voice uses Cloudflare quota.
 
-      Existing captions, logo and fiction labels
-      remain in the frame. Trimming may remove an
-      introduction or outro.
+      Your original video stays saved.
+
+      Embedded captions, logo and fiction
+      labels remain in the frame.
+
+      Trimming may remove an intro or outro.
 
       This editor does not regenerate faces
-      or automatically synchronize speech.
+      or synchronize speech.
 
     </small>
 
@@ -192,64 +251,48 @@
     const old = select.value;
 
     select.replaceChildren(
-
-      new Option('Select a video', '')
-
+      new Option('Select a video','')
     );
 
     for (const p of savedProjects.filter(
-
-      p => p.mime?.startsWith('video/')
-
+      p=>p.mime?.startsWith('video/')
     )) {
 
       select.add(
-
-        new Option(p.title, p.id)
-
+        new Option(p.title,p.id)
       );
 
     }
 
-    if (
+    if ([...select.options].some(
+      o=>o.value===old
+    )) {
 
-      [...select.options].some(
-
-        o => o.value === old
-
-      )
-
-    ) {
-
-      select.value = old;
+      select.value=old;
 
     }
 
     if (
       !select.value &&
-      select.options.length > 1
+      select.options.length>1
     ) {
 
-      select.selectedIndex = 1;
+      select.selectedIndex=1;
 
     }
 
     for (const el of panel.querySelectorAll(
-
       'input,select,button'
-
     )) {
 
-      el.disabled = busy;
+      el.disabled=busy;
 
     }
 
     q('[data-preview]').disabled =
-
       busy || !select.value;
 
     q('[data-edit]').disabled =
-
       busy || !select.value;
 
   }
@@ -264,7 +307,7 @@
 
     video.load();
 
-    video.hidden = true;
+    video.hidden=true;
 
   }
 
@@ -290,26 +333,19 @@
 
     try {
 
-      const r = await api('preview', {
+      const r = await api('preview',{id});
 
-        id
-
-      });
-
-      if (
-        !session ||
-        run !== epoch
-      ) return;
+      if (!session || run!==epoch) return;
 
       const v = q('[data-player]');
 
-      v.src = r.url;
+      v.src=r.url;
 
-      v.hidden = false;
+      v.hidden=false;
 
-    } catch (e) {
+    } catch(e) {
 
-      if (run === epoch) {
+      if (run===epoch) {
 
         setStatus(e.message);
 
@@ -334,47 +370,40 @@
       id,
 
       preset:
-
         q('[data-preset]').value,
 
       aspectRatio:
-
         q('[data-ratio]').value,
 
-      start:
+      intro:
+        q('[data-intro]').checked,
 
+      introText:
+        q('[data-intro-text]').value.trim(),
+
+      introVoice:
+        q('[data-intro-voice]').value,
+
+      start:
         Number(q('[data-start]').value || 0),
 
       end:
-
-        q('[data-end]').value === ''
-
+        q('[data-end]').value===''
           ? null
-
           : Number(q('[data-end]').value)
 
     };
 
     if (
-
-      body.start < 0 ||
-
-      body.start >= 63 ||
-
+      body.start<0 ||
+      body.start>=63 ||
       (
-
-        body.end !== null &&
-
+        body.end!==null &&
         (
-
-          body.end <= body.start ||
-
-          body.end > 63
-
+          body.end<=body.start ||
+          body.end>63
         )
-
       )
-
     ) {
 
       setStatus('Choose a valid trim range.');
@@ -383,91 +412,72 @@
 
     }
 
-    busy = true;
+    busy=true;
 
     mode();
 
     refresh();
 
     setStatus(
-
-      'Editing your video in the cloud. Keep this tab open.'
-
+      'Editing your video and preparing its branded opening in the cloud. Keep this tab open.'
     );
 
     try {
 
       const edited = await api(
-
         'quick_edit',
-
         body
-
       );
 
-      if (
-        !session ||
-        run !== epoch
-      ) return;
+      if (!session || run!==epoch) return;
 
       setStatus(
-
-        'Edited video saved successfully. Original kept.'
-
+        'Edited copy saved. Original kept.'
       );
 
       try {
 
         await list();
 
-        q('[data-video]').value = edited.id;
+        q('[data-video]').value=edited.id;
 
-        const r = await api('preview', {
-
-          id: edited.id
-
+        const r = await api('preview',{
+          id:edited.id
         });
 
-        if (
-          !session ||
-          run !== epoch
-        ) return;
+        if (!session || run!==epoch) return;
 
         const v = q('[data-player]');
 
-        v.src = r.url;
+        v.src=r.url;
 
-        v.hidden = false;
+        v.hidden=false;
 
-      } catch (e) {
+      } catch(e) {
 
-        if (run === epoch) {
+        if (run===epoch) {
 
           setStatus(
-
             'Edited copy saved. Refresh the library to preview it.'
-
           );
 
         }
 
       }
 
-    } catch (e) {
+    } catch(e) {
 
-      if (run === epoch) {
+      if (run===epoch) {
 
         setStatus(
-
-          'Edit error: ' + e.message
-
+          'Edit error: '+e.message
         );
 
       }
 
     } finally {
 
-      busy = false;
+      busy=false;
 
       mode();
 
@@ -479,14 +489,11 @@
 
   const priorList = list;
 
-  list = async function (...args) {
+  list = async function(...args) {
 
     const result = await priorList.apply(
-
       this,
-
       args
-
     );
 
     refresh();
@@ -497,14 +504,11 @@
 
   const priorMode = mode;
 
-  mode = function (...args) {
+  mode = function(...args) {
 
     const result = priorMode.apply(
-
       this,
-
       args
-
     );
 
     refresh();
@@ -515,16 +519,16 @@
 
   document
     .getElementById('logout')
-    .addEventListener('click', () => {
+    .addEventListener('click',()=>{
 
       epoch++;
 
       clearPlayer();
 
+      q('[data-intro-text]').value='';
+
       q('[data-video]').replaceChildren(
-
-        new Option('Select a video', '')
-
+        new Option('Select a video','')
       );
 
       setStatus('');
