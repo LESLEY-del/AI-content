@@ -6,21 +6,24 @@
   <meta charset="utf-8">
 
   <meta name="viewport"
-    content="width=device-width, initial-scale=1">
+    content="width=device-width,initial-scale=1">
 
-  <meta name="robots" content="noindex,nofollow">
+  <meta name="robots"
+    content="noindex,nofollow">
 
-  <meta name="theme-color" content="#10101b">
+  <meta name="theme-color"
+    content="#10101b">
 
   <title>Trish Creative Studio</title>
 
   <link rel="stylesheet" href="/style.css">
 
-  <script defer src="/app.js?v=movie-v8"></script>
+  <script defer src="/app.js?v=movie-v10"></script>
   <script defer src="/usage.js?v=1"></script>
   <script defer src="/director.js?v=9"></script>
   <script defer src="/cinema.js?v=8"></script>
   <script defer src="/film.js?v=9"></script>
+  <script defer src="/quick-edit.js?v=10"></script>
 
 </head>
 
@@ -66,6 +69,7 @@
 
         <label>
           Email
+
           <input
             name="email"
             type="email"
@@ -75,6 +79,7 @@
 
         <label>
           Password
+
           <input
             name="password"
             type="password"
@@ -161,6 +166,7 @@
                 name="title"
                 maxlength="100"
                 placeholder="My next masterpiece">
+
             </label>
 
             <label>
@@ -190,8 +196,8 @@
               <small>
                 Photo is sent to the public Hugging Face
                 Space for animation. Use only images
-                you are allowed to share. A complete
-                scene photo is best.
+                you are allowed to share.
+                A complete scene photo is best.
               </small>
 
               <fieldset class="scene">
@@ -204,7 +210,11 @@
                   Or reuse a saved image / clip
 
                   <select id="savedReference">
-                    <option value="">None</option>
+
+                    <option value="">
+                      None
+                    </option>
+
                   </select>
 
                 </label>
@@ -242,14 +252,16 @@
 
                   Choose an existing scene to avoid
                   starting with separate portraits.
-                  No AI generation is used for the preview.
+                  No AI generation is used for preview.
 
                 </small>
 
               </fieldset>
 
               <label>
-                AI clip length (plus 3-second logo outro)
+
+                AI clip length
+                (plus 3-second logo outro)
 
                 <select name="seconds">
 
@@ -268,7 +280,7 @@
               <fieldset class="scene">
 
                 <legend>
-                  V8 · Clip dialogue and sound
+                  V8 · Dialogue and sound
                 </legend>
 
                 <label>
@@ -287,13 +299,21 @@
 
                   <select name="speaker">
 
-                    <option value="angus">Angus</option>
+                    <option value="angus">
+                      Angus
+                    </option>
 
-                    <option value="orion">Orion</option>
+                    <option value="orion">
+                      Orion
+                    </option>
 
-                    <option value="asteria">Asteria</option>
+                    <option value="asteria">
+                      Asteria
+                    </option>
 
-                    <option value="luna">Luna</option>
+                    <option value="luna">
+                      Luna
+                    </option>
 
                   </select>
 
@@ -341,7 +361,8 @@
                   type="button"
                   id="previewAudio">
 
-                  Preview voice and sound (no video GPU)
+                  Preview voice and sound
+                  (no video GPU)
 
                 </button>
 
@@ -357,9 +378,8 @@
                   id="audioPreviewStatus"
                   role="status">
 
-                  Voice preview uses Cloudflare voice
-                  quota. An effect-only preview uses
-                  no AI quota.
+                  Voice preview uses Cloudflare voice quota.
+                  An effect-only preview uses no AI quota.
 
                 </small>
 
@@ -373,11 +393,11 @@
                     </option>
 
                     <option value="estimated">
-                      Estimated word timing (no extra AI call)
+                      Estimated word timing
                     </option>
 
                     <option value="line" selected>
-                      Full line (recommended for readability)
+                      Full line (recommended)
                     </option>
 
                   </select>
@@ -396,18 +416,22 @@
                 </label>
 
                 <small>
+
                   Voice-over uses generic synthetic voices,
-                  not the real person's voice. Mouth motion
-                  is not synchronized automatically.
-                  Use experimental Lip Sync on a saved
-                  single-speaker close-up.
+                  not the real person's voice.
 
-                  Keep dialogue under 10 words for 5 seconds
-                  or 16 words for 8 seconds. Speech is
-                  measured before video generation.
+                  Mouth motion is not synchronized
+                  automatically.
 
-                  Speech recognition uses additional free
-                  quota and may fall back to estimated timings.
+                  Use experimental Lip Sync on a
+                  saved single-speaker close-up.
+
+                  Keep dialogue under 10 words for
+                  5 seconds or 16 words for 8 seconds.
+
+                  Speech recognition uses extra free quota
+                  and may fall back to estimated timings.
+
                 </small>
 
               </fieldset>
@@ -441,6 +465,7 @@
           <form id="movieForm" hidden>
 
             <label>
+
               Movie title
 
               <input
@@ -452,24 +477,24 @@
 
             <p>
 
-              Choose up to 8 saved images or AI video
-              clips. Images remain still.
+              Choose up to 8 saved images or AI video clips.
 
-              Choose whether a short video freezes its
-              last frame or loops.
+              Images remain still. Choose whether a short
+              video freezes its last frame or loops.
 
               Each scene can have a synthetic voice.
+
               Leave dialogue blank to retain audio
               already in a saved video.
 
               Assign a separate scene to each speaker.
 
               Maximum total 60 seconds of scenes,
-              plus a 3-second logo end card.
+              plus a 3-second logo outro.
 
               For newly generated clips, select only
               the original 5 or 8 seconds to avoid
-              including individual end cards.
+              including each clip's individual end card.
 
             </p>
 
@@ -514,7 +539,7 @@
                 </option>
 
                 <option value="line" selected>
-                  Full line (recommended for readability)
+                  Full line (recommended)
                 </option>
 
               </select>
@@ -562,15 +587,19 @@
             </button>
 
             <small>
+
               5–60 seconds of scenes +
               3-second logo outro • MP4
+
             </small>
 
           </form>
 
           <small>
-            Cloud processing is subject to provider
-            availability and free quotas.
+
+            Cloud processing is subject to
+            provider availability and free quotas.
+
           </small>
 
         </section>
@@ -586,6 +615,9 @@
           <p id="stats">
             Your projects will appear here.
           </p>
+
+          <!-- V10 Quick Video Editor is automatically
+               inserted here by quick-edit.js -->
 
           <div id="projects"></div>
 
