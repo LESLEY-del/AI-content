@@ -5,13 +5,16 @@
 
   <meta charset="utf-8">
 
-  <meta name="viewport"
+  <meta
+    name="viewport"
     content="width=device-width,initial-scale=1">
 
-  <meta name="robots"
+  <meta
+    name="robots"
     content="noindex,nofollow">
 
-  <meta name="theme-color"
+  <meta
+    name="theme-color"
     content="#10101b">
 
   <title>Trish Creative Studio</title>
@@ -23,7 +26,7 @@
   <script defer src="/director.js?v=9"></script>
   <script defer src="/cinema.js?v=8"></script>
   <script defer src="/film.js?v=9"></script>
-  <script defer src="/quick-edit.js?v=10"></script>
+  <script defer src="/quick-edit.js?v=11"></script>
 
 </head>
 
@@ -39,7 +42,9 @@
       </span>
     </a>
 
-    <span class="pill">PRIVATE STUDIO</span>
+    <span class="pill">
+      PRIVATE STUDIO
+    </span>
 
     <button id="logout" hidden>
       Sign out
@@ -75,6 +80,7 @@
             type="email"
             required
             autocomplete="username">
+
         </label>
 
         <label>
@@ -85,6 +91,7 @@
             type="password"
             required
             autocomplete="current-password">
+
         </label>
 
         <button type="submit" class="primary">
@@ -118,27 +125,43 @@
       <div class="modes" id="modes">
 
         <button data-kind="image" class="selected">
+
           <b>◈</b>
+
           <strong>AI Image</strong>
+
           <small>Text to artwork</small>
+
         </button>
 
         <button data-kind="cartoon">
+
           <b>✿</b>
+
           <strong>Cartoon</strong>
+
           <small>Illustrated characters</small>
+
         </button>
 
         <button data-kind="video">
+
           <b>▷</b>
+
           <strong>AI Video</strong>
+
           <small>Text to motion</small>
+
         </button>
 
         <button data-kind="movie">
+
           <b>✦</b>
+
           <strong>Movie Maker</strong>
+
           <small>Scenes, voices and logo</small>
+
         </button>
 
       </div>
@@ -160,6 +183,7 @@
           <form id="generate">
 
             <label>
+
               Project name (optional)
 
               <input
@@ -170,6 +194,7 @@
             </label>
 
             <label>
+
               Describe your idea
 
               <textarea
@@ -184,6 +209,7 @@
             <div id="referenceOptions" hidden>
 
               <label>
+
                 Reference photo (optional)
 
                 <input
@@ -194,10 +220,14 @@
               </label>
 
               <small>
+
                 Photo is sent to the public Hugging Face
-                Space for animation. Use only images
-                you are allowed to share.
+                Space for animation.
+
+                Use only images you are allowed to share.
+
                 A complete scene photo is best.
+
               </small>
 
               <fieldset class="scene">
@@ -207,6 +237,7 @@
                 </legend>
 
                 <label>
+
                   Or reuse a saved image / clip
 
                   <select id="savedReference">
@@ -220,6 +251,7 @@
                 </label>
 
                 <label>
+
                   Frame time, seconds (video only)
 
                   <input
@@ -252,7 +284,9 @@
 
                   Choose an existing scene to avoid
                   starting with separate portraits.
-                  No AI generation is used for preview.
+
+                  No AI generation is used
+                  for the preview.
 
                 </small>
 
@@ -280,10 +314,11 @@
               <fieldset class="scene">
 
                 <legend>
-                  V8 · Dialogue and sound
+                  V8 · Clip dialogue and sound
                 </legend>
 
                 <label>
+
                   Dialogue (optional)
 
                   <textarea
@@ -295,6 +330,7 @@
                 </label>
 
                 <label>
+
                   Synthetic voice
 
                   <select name="speaker">
@@ -320,6 +356,7 @@
                 </label>
 
                 <label>
+
                   Sound effect
 
                   <select name="effect">
@@ -345,6 +382,7 @@
                 </label>
 
                 <label>
+
                   Effect starts at (seconds, optional)
 
                   <input
@@ -378,12 +416,16 @@
                   id="audioPreviewStatus"
                   role="status">
 
-                  Voice preview uses Cloudflare voice quota.
-                  An effect-only preview uses no AI quota.
+                  Voice preview uses Cloudflare
+                  voice quota.
+
+                  An effect-only preview uses
+                  no AI quota.
 
                 </small>
 
                 <label>
+
                   Caption timing
 
                   <select name="captionMode">
@@ -393,11 +435,11 @@
                     </option>
 
                     <option value="estimated">
-                      Estimated word timing
+                      Estimated word timing (no extra AI call)
                     </option>
 
                     <option value="line" selected>
-                      Full line (recommended)
+                      Full line (recommended for readability)
                     </option>
 
                   </select>
@@ -417,20 +459,21 @@
 
                 <small>
 
-                  Voice-over uses generic synthetic voices,
-                  not the real person's voice.
+                  Voice-over uses generic synthetic
+                  voices, not the real person's voice.
 
                   Mouth motion is not synchronized
                   automatically.
 
-                  Use experimental Lip Sync on a
-                  saved single-speaker close-up.
+                  Use experimental Lip Sync on
+                  a saved single-speaker close-up.
 
                   Keep dialogue under 10 words for
                   5 seconds or 16 words for 8 seconds.
 
-                  Speech recognition uses extra free quota
-                  and may fall back to estimated timings.
+                  Speech recognition uses additional
+                  free quota and may fall back to
+                  estimated timings.
 
                 </small>
 
@@ -477,10 +520,12 @@
 
             <p>
 
-              Choose up to 8 saved images or AI video clips.
+              Choose up to 8 saved images
+              or AI video clips.
 
-              Images remain still. Choose whether a short
-              video freezes its last frame or loops.
+              Images remain still; choose whether
+              a short video freezes its last
+              frame or loops.
 
               Each scene can have a synthetic voice.
 
@@ -490,11 +535,11 @@
               Assign a separate scene to each speaker.
 
               Maximum total 60 seconds of scenes,
-              plus a 3-second logo outro.
+              plus a 3-second logo end card.
 
               For newly generated clips, select only
               the original 5 or 8 seconds to avoid
-              including each clip's individual end card.
+              including individual end cards.
 
             </p>
 
@@ -509,6 +554,7 @@
             </button>
 
             <label>
+
               Scene transitions
 
               <select name="transition">
@@ -526,6 +572,7 @@
             </label>
 
             <label>
+
               Caption timing
 
               <select name="captionMode">
@@ -539,7 +586,7 @@
                 </option>
 
                 <option value="line" selected>
-                  Full line (recommended)
+                  Full line (recommended for readability)
                 </option>
 
               </select>
@@ -563,7 +610,8 @@
                 type="checkbox"
                 name="music">
 
-              Add a quiet synthesized background tone
+              Add a quiet synthesized
+              background tone
 
             </label>
 
@@ -616,8 +664,8 @@
             Your projects will appear here.
           </p>
 
-          <!-- V10 Quick Video Editor is automatically
-               inserted here by quick-edit.js -->
+          <!-- V11 Quick Video Editor is
+               automatically inserted here. -->
 
           <div id="projects"></div>
 
