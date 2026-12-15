@@ -1,30 +1,38 @@
-
 <!DOCTYPE html>
 <html lang="en">
 
 <head>
-  <meta charset="UTF-8">
+  <meta charset="utf-8">
 
-  <meta name="viewport"
-    content="width=device-width, initial-scale=1">
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  >
 
-  <meta name="robots" content="noindex,nofollow">
+  <meta
+    name="robots"
+    content="noindex,nofollow"
+  >
 
-  <meta name="theme-color" content="#10101b">
+  <meta
+    name="theme-color"
+    content="#10101b"
+  >
 
   <title>Trish Creative Studio</title>
 
   <link rel="stylesheet" href="/style.css">
 
-  <script defer src="/app.js?v=movie-v3"></script>
+  <script defer src="/app.js?v=movie-v6"></script>
   <script defer src="/usage.js?v=1"></script>
-  <script defer src="/director.js?v=1"></script>
-  <script defer src="/cinema.js?v=2"></script>
+  <script defer src="/director.js?v=6"></script>
+  <script defer src="/cinema.js?v=6"></script>
 </head>
 
 <body>
 
   <header>
+
     <a class="brand" href="/">
       ✦
       <span>
@@ -33,16 +41,17 @@
       </span>
     </a>
 
-    <span class="pill">
-      PRIVATE STUDIO
-    </span>
+    <span class="pill">PRIVATE STUDIO</span>
 
     <button id="logout" hidden>
       Sign out
     </button>
+
   </header>
 
   <main>
+
+    <!-- LOGIN -->
 
     <section id="auth" class="auth">
 
@@ -64,25 +73,30 @@
 
         <label>
           Email
+
           <input
             name="email"
             type="email"
             required
-            autocomplete="username">
+            autocomplete="username"
+          >
         </label>
 
         <label>
           Password
+
           <input
             name="password"
             type="password"
             required
-            autocomplete="current-password">
+            autocomplete="current-password"
+          >
         </label>
 
         <button
           type="submit"
-          class="primary">
+          class="primary"
+        >
           Sign in →
         </button>
 
@@ -92,17 +106,18 @@
 
     </section>
 
+    <!-- PRIVATE STUDIO -->
+
     <section id="studio" hidden>
 
       <div class="hero">
 
         <div class="eyebrow">
-          TRISH CREATIVE STUDIO — V5
+          THE CREATOR'S WORKSPACE
         </div>
 
         <h1>
-          Bring your ideas
-          <span>to life.</span>
+          Bring your ideas <span>to life.</span>
         </h1>
 
         <p>
@@ -111,45 +126,39 @@
 
       </div>
 
+      <!-- GENERATION MODES -->
+
       <div class="modes" id="modes">
 
-        <button
-          data-kind="image"
-          class="selected">
-
+        <button data-kind="image" class="selected">
           <b>◈</b>
           <strong>AI Image</strong>
           <small>Text to artwork</small>
-
         </button>
 
         <button data-kind="cartoon">
-
           <b>✿</b>
           <strong>Cartoon</strong>
           <small>Illustrated characters</small>
-
         </button>
 
         <button data-kind="video">
-
           <b>▷</b>
           <strong>AI Video</strong>
-          <small>Bring characters to life</small>
-
+          <small>Text to motion</small>
         </button>
 
         <button data-kind="movie">
-
           <b>✦</b>
           <strong>Movie Maker</strong>
           <small>Scenes, voices and logo</small>
-
         </button>
 
       </div>
 
       <div class="workspace">
+
+        <!-- CREATION PANEL -->
 
         <section class="panel">
 
@@ -171,7 +180,8 @@
               <input
                 name="title"
                 maxlength="100"
-                placeholder="My next masterpiece">
+                placeholder="My next masterpiece"
+              >
             </label>
 
             <label>
@@ -182,10 +192,12 @@
                 required
                 maxlength="1500"
                 rows="5"
-                placeholder="Describe the characters, background, lighting, camera movement and action...">
-              </textarea>
+                placeholder="A cinematic sunset over a futuristic African city..."
+              ></textarea>
 
             </label>
+
+            <!-- VIDEO OPTIONS -->
 
             <div id="referenceOptions" hidden>
 
@@ -195,17 +207,74 @@
                 <input
                   type="file"
                   id="referenceFile"
-                  accept="image/jpeg,image/png,image/webp">
-
+                  accept="image/jpeg,image/png,image/webp"
+                >
               </label>
 
               <small>
-                For the best multi-character results,
-                upload a complete scene photo.
-                Reference images are sent to the
-                public Hugging Face Space.
-                Only upload images you may share.
+                Photo is sent to the public Hugging Face
+                Space for animation. Use only images you
+                are allowed to share. A complete scene
+                photo is best.
               </small>
+
+              <!-- V6 SCENE CONTINUITY -->
+
+              <fieldset class="scene">
+
+                <legend>
+                  V6 · Scene continuity
+                </legend>
+
+                <label>
+                  Or reuse a saved image / clip
+
+                  <select id="savedReference">
+                    <option value="">None</option>
+                  </select>
+
+                </label>
+
+                <label>
+                  Frame time, seconds (video only)
+
+                  <input
+                    id="referenceTime"
+                    type="number"
+                    min="0"
+                    max="60"
+                    step="0.1"
+                    value="3"
+                  >
+
+                </label>
+
+                <button
+                  type="button"
+                  id="previewReference"
+                >
+                  Preview starting frame
+                </button>
+
+                <img
+                  id="referencePreview"
+                  hidden
+                  alt="Starting frame for next clip"
+                  style="width:100%;border-radius:10px"
+                >
+
+                <small
+                  id="referenceStatus"
+                  role="status"
+                >
+                  Choose an existing scene to avoid starting
+                  with separate portraits. No AI generation
+                  is used for the preview.
+                </small>
+
+              </fieldset>
+
+              <!-- VIDEO LENGTH -->
 
               <label>
                 AI clip length
@@ -217,23 +286,120 @@
                   </option>
 
                   <option value="8">
-                    8 seconds — more GPU time
+                    8 seconds (more GPU time)
                   </option>
 
                 </select>
+
               </label>
 
+              <!-- V6 VOICE AND SOUND -->
+
+              <fieldset class="scene">
+
+                <legend>
+                  V6 · Clip dialogue and sound
+                </legend>
+
+                <label>
+                  Dialogue (optional)
+
+                  <textarea
+                    name="dialogue"
+                    maxlength="96"
+                    rows="2"
+                    placeholder="One short line for the scene"
+                  ></textarea>
+
+                </label>
+
+                <label>
+                  Synthetic voice
+
+                  <select name="speaker">
+
+                    <option value="angus">
+                      Angus
+                    </option>
+
+                    <option value="orion">
+                      Orion
+                    </option>
+
+                    <option value="asteria">
+                      Asteria
+                    </option>
+
+                    <option value="luna">
+                      Luna
+                    </option>
+
+                  </select>
+
+                </label>
+
+                <label>
+                  Sound effect
+
+                  <select name="effect">
+
+                    <option value="">
+                      None
+                    </option>
+
+                    <option value="bang">
+                      Table bang
+                    </option>
+
+                    <option value="pen">
+                      Pen drop
+                    </option>
+
+                    <option value="laugh">
+                      Synthesized comic chuckle
+                    </option>
+
+                  </select>
+
+                </label>
+
+                <label class="check">
+
+                  <input
+                    type="checkbox"
+                    name="subtitles"
+                    checked
+                  >
+
+                  Show dialogue subtitles
+
+                </label>
+
+                <small>
+                  Voice-over uses generic synthetic voices,
+                  not the real person's voice. Mouth motion
+                  is not synchronized. Keep dialogue under
+                  10 words for 5 seconds or 16 words for
+                  8 seconds; speech can still run long.
+                </small>
+
+              </fieldset>
+
             </div>
+
+            <!-- SATIRE DISCLOSURE -->
 
             <label
               id="clipSatire"
               class="check"
-              hidden>
+              hidden
+            >
 
               <input
                 type="checkbox"
                 name="satire"
-                checked>
+                checked
+              >
 
               Fictional satire label
 
@@ -241,13 +407,14 @@
 
             <button
               class="primary"
-              id="generateBtn">
-
+              id="generateBtn"
+            >
               ✦ Generate
-
             </button>
 
           </form>
+
+          <!-- MOVIE MAKER -->
 
           <form id="movieForm" hidden>
 
@@ -257,31 +424,28 @@
               <input
                 name="title"
                 maxlength="100"
-                value="Young Tee movie">
+                value="Young Tee movie"
+              >
 
             </label>
 
             <p>
-              Choose up to eight saved images
-              or AI video clips.
-
-              Assign dialogue and a synthetic voice
-              to each scene.
-
-              Images remain still. Videos loop
-              when a scene needs more footage.
-
-              Maximum total duration: 60 seconds.
+              Choose up to 8 saved images or AI video clips.
+              Images remain still; choose whether a short
+              video freezes its last frame or loops.
+              Each scene can have a synthetic voice.
+              Leave dialogue blank to retain audio already
+              in a saved video. Assign a separate scene
+              to each speaker. Maximum total 60 seconds.
             </p>
 
             <div id="sceneRows"></div>
 
             <button
               type="button"
-              id="addScene">
-
+              id="addScene"
+            >
               + Add scene
-
             </button>
 
             <label class="check">
@@ -289,7 +453,8 @@
               <input
                 type="checkbox"
                 name="subtitles"
-                checked>
+                checked
+              >
 
               Show dialogue captions
 
@@ -299,9 +464,10 @@
 
               <input
                 type="checkbox"
-                name="music">
+                name="music"
+              >
 
-              Add quiet synthesized background tone
+              Add a quiet synthesized background tone
 
             </label>
 
@@ -310,7 +476,8 @@
               <input
                 type="checkbox"
                 name="satire"
-                checked>
+                checked
+              >
 
               Fictional satire label
 
@@ -318,25 +485,26 @@
 
             <button
               class="primary"
-              id="movieBtn">
-
+              id="movieBtn"
+            >
               ✦ Render movie
-
             </button>
 
             <small>
-              5–60 seconds • MP4 • Voices • Subtitles
-              • Gold YOUNG TEE (TRISH) watermark
+              5–60 seconds • Gold YOUNG TEE (TRISH)
+              watermark • MP4
             </small>
 
           </form>
 
           <small>
-            Cloud processing is subject to
-            provider availability and free quotas.
+            Cloud processing is subject to provider
+            availability and free quotas.
           </small>
 
         </section>
+
+        <!-- PRIVATE LIBRARY -->
 
         <section class="panel">
 
@@ -361,8 +529,8 @@
     <p
       id="notice"
       role="status"
-      aria-live="polite">
-    </p>
+      aria-live="polite"
+    ></p>
 
   </main>
 
