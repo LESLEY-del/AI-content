@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 
 <head>
@@ -7,25 +7,31 @@
 
   <meta
     name="viewport"
-    content="width=device-width,initial-scale=1">
+    content="width=device-width,initial-scale=1"
+  >
 
   <meta
     name="robots"
-    content="noindex,nofollow">
+    content="noindex,nofollow"
+  >
 
   <meta
     name="theme-color"
-    content="#10101b">
+    content="#10101b"
+  >
 
   <title>Trish Creative Studio</title>
 
-  <link rel="stylesheet" href="/style.css">
+  <link
+    rel="stylesheet"
+    href="/style.css"
+  >
 
   <script defer src="/app.js?v=movie-v10"></script>
   <script defer src="/usage.js?v=1"></script>
   <script defer src="/director.js?v=9"></script>
   <script defer src="/cinema.js?v=8"></script>
-  <script defer src="/film.js?v=9"></script>
+  <script defer src="/film.js?v=13"></script>
   <script defer src="/quick-edit.js?v=12"></script>
 
 </head>
@@ -54,6 +60,8 @@
 
   <main>
 
+    <!-- Authentication -->
+
     <section id="auth" class="auth">
 
       <div class="eyebrow">
@@ -80,7 +88,8 @@
             name="email"
             type="email"
             required
-            autocomplete="username">
+            autocomplete="username"
+          >
 
         </label>
 
@@ -92,14 +101,16 @@
             name="password"
             type="password"
             required
-            autocomplete="current-password">
+            autocomplete="current-password"
+          >
 
         </label>
 
-        <button type="submit" class="primary">
-
+        <button
+          type="submit"
+          class="primary"
+        >
           Sign in →
-
         </button>
 
       </form>
@@ -107,6 +118,8 @@
       <p id="setup"></p>
 
     </section>
+
+    <!-- Private studio -->
 
     <section id="studio" hidden>
 
@@ -117,7 +130,8 @@
         </div>
 
         <h1>
-          Bring your ideas <span>to life.</span>
+          Bring your ideas
+          <span>to life.</span>
         </h1>
 
         <p>
@@ -126,51 +140,42 @@
 
       </div>
 
+      <!-- Creation modes -->
+
       <div class="modes" id="modes">
 
-        <button data-kind="image" class="selected">
-
+        <button
+          data-kind="image"
+          class="selected"
+        >
           <b>◈</b>
-
           <strong>AI Image</strong>
-
           <small>Text to artwork</small>
-
         </button>
 
         <button data-kind="cartoon">
-
           <b>✿</b>
-
           <strong>Cartoon</strong>
-
           <small>Illustrated characters</small>
-
         </button>
 
         <button data-kind="video">
-
           <b>▷</b>
-
           <strong>AI Video</strong>
-
           <small>Text to motion</small>
-
         </button>
 
         <button data-kind="movie">
-
           <b>✦</b>
-
           <strong>Movie Maker</strong>
-
           <small>Scenes, voices and logo</small>
-
         </button>
 
       </div>
 
       <div class="workspace">
+
+        <!-- Creation panel -->
 
         <section class="panel">
 
@@ -184,6 +189,12 @@
 
           <p id="engine"></p>
 
+          <!--
+            Character Manager, Cinema Director,
+            V13 Film Director and V12 Quick Editor
+            are inserted automatically by JavaScript.
+          -->
+
           <form id="generate">
 
             <label>
@@ -193,7 +204,8 @@
               <input
                 name="title"
                 maxlength="100"
-                placeholder="My next masterpiece">
+                placeholder="My next masterpiece"
+              >
 
             </label>
 
@@ -206,9 +218,12 @@
                 required
                 maxlength="1500"
                 rows="5"
-                placeholder="A cinematic sunset over a futuristic African city..."></textarea>
+                placeholder="A cinematic sunset over a futuristic African city..."
+              ></textarea>
 
             </label>
+
+            <!-- Video reference options -->
 
             <div id="referenceOptions" hidden>
 
@@ -219,27 +234,24 @@
                 <input
                   type="file"
                   id="referenceFile"
-                  accept="image/jpeg,image/png,image/webp">
+                  accept="image/jpeg,image/png,image/webp"
+                >
 
               </label>
 
               <small>
-
                 Photo is sent to the public Hugging Face
-                Space for animation.
-
-                Use only images you are allowed to share.
-
-                A complete scene photo is best.
-
+                Space for animation. Use only images you
+                are allowed to share. A complete scene
+                photo is best.
               </small>
+
+              <!-- Scene continuity -->
 
               <fieldset class="scene">
 
                 <legend>
-
                   V8 · Scene continuity
-
                 </legend>
 
                 <label>
@@ -266,42 +278,40 @@
                     min="0"
                     max="60"
                     step="0.1"
-                    value="3">
+                    value="3"
+                  >
 
                 </label>
 
                 <button
                   type="button"
-                  id="previewReference">
-
+                  id="previewReference"
+                >
                   Preview starting frame
-
                 </button>
 
                 <img
                   id="referencePreview"
                   hidden
                   alt="Starting frame for next clip"
-                  style="width:100%;border-radius:10px">
+                  style="width:100%;border-radius:10px"
+                >
 
                 <small
                   id="referenceStatus"
-                  role="status">
-
+                  role="status"
+                >
                   Choose an existing scene to avoid
                   starting with separate portraits.
-
-                  No AI generation is used
-                  for the preview.
-
+                  No AI generation is used for
+                  the preview.
                 </small>
 
               </fieldset>
 
               <label>
 
-                AI clip length
-                (plus 3-second logo outro)
+                AI clip length (plus 3-second logo outro)
 
                 <select name="seconds">
 
@@ -317,12 +327,12 @@
 
               </label>
 
+              <!-- Dialogue and audio -->
+
               <fieldset class="scene">
 
                 <legend>
-
                   V8 · Clip dialogue and sound
-
                 </legend>
 
                 <label>
@@ -333,7 +343,8 @@
                     name="dialogue"
                     maxlength="96"
                     rows="2"
-                    placeholder="One short line for the scene"></textarea>
+                    placeholder="One short line for the scene"
+                  ></textarea>
 
                 </label>
 
@@ -391,8 +402,7 @@
 
                 <label>
 
-                  Effect starts at
-                  (seconds, optional)
+                  Effect starts at (seconds, optional)
 
                   <input
                     name="effectAt"
@@ -400,17 +410,16 @@
                     min="0"
                     max="7.9"
                     step="0.1"
-                    placeholder="Automatic">
+                    placeholder="Automatic"
+                  >
 
                 </label>
 
                 <button
                   type="button"
-                  id="previewAudio">
-
-                  Preview voice and sound
-                  (no video GPU)
-
+                  id="previewAudio"
+                >
+                  Preview voice and sound (no video GPU)
                 </button>
 
                 <audio
@@ -418,19 +427,15 @@
                   controls
                   preload="none"
                   hidden
-                  style="width:100%">
-                </audio>
+                  style="width:100%"
+                ></audio>
 
                 <small
                   id="audioPreviewStatus"
-                  role="status">
-
-                  Voice preview uses Cloudflare
-                  voice quota.
-
-                  An effect-only preview uses
-                  no AI quota.
-
+                  role="status"
+                >
+                  Voice preview uses Cloudflare voice quota;
+                  an effect-only preview uses no AI quota.
                 </small>
 
                 <label>
@@ -448,7 +453,7 @@
                     </option>
 
                     <option value="line" selected>
-                      Full line (recommended)
+                      Full line (recommended for readability)
                     </option>
 
                   </select>
@@ -460,7 +465,8 @@
                   <input
                     type="checkbox"
                     name="subtitles"
-                    checked>
+                    checked
+                  >
 
                   Show dialogue subtitles
 
@@ -472,17 +478,16 @@
                   not the real person's voice.
 
                   Mouth motion is not synchronized
-                  automatically.
+                  automatically. Use experimental Lip Sync
+                  on a saved single-speaker close-up.
 
-                  Use experimental Lip Sync on a
-                  saved single-speaker close-up.
+                  Keep dialogue under 10 words for 5 seconds
+                  or 16 words for 8 seconds.
 
-                  Keep dialogue under 10 words for
-                  5 seconds or 16 words for 8 seconds.
+                  Speech is measured before video generation.
 
-                  Speech recognition uses additional
-                  free quota and may fall back to
-                  estimated timings.
+                  Speech recognition uses additional free
+                  quota and may fall back to estimated timings.
 
                 </small>
 
@@ -493,12 +498,14 @@
             <label
               id="clipSatire"
               class="check"
-              hidden>
+              hidden
+            >
 
               <input
                 type="checkbox"
                 name="satire"
-                checked>
+                checked
+              >
 
               Fictional satire label
 
@@ -506,13 +513,14 @@
 
             <button
               class="primary"
-              id="generateBtn">
-
+              id="generateBtn"
+            >
               ✦ Generate
-
             </button>
 
           </form>
+
+          <!-- Movie Maker -->
 
           <form id="movieForm" hidden>
 
@@ -523,41 +531,39 @@
               <input
                 name="title"
                 maxlength="100"
-                value="Young Tee movie">
+                value="Young Tee movie"
+              >
 
             </label>
 
             <p>
-
               Choose up to 8 saved images or AI video clips.
 
-              Images remain still. Choose whether a short
+              Images remain still; choose whether a short
               video freezes its last frame or loops.
 
               Each scene can have a synthetic voice.
 
-              Leave dialogue blank to retain audio
-              already in a saved video.
+              Leave dialogue blank to retain audio already
+              in a saved video.
 
               Assign a separate scene to each speaker.
 
-              Maximum total 60 seconds of scenes,
-              plus a 3-second logo end card.
+              Maximum total 60 seconds of scenes, plus a
+              3-second logo end card.
 
-              For newly generated clips, select only
-              the original 5 or 8 seconds to avoid
-              including individual end cards.
-
+              For newly generated clips, select only the
+              original 5 or 8 seconds to avoid including
+              the individual end card.
             </p>
 
             <div id="sceneRows"></div>
 
             <button
               type="button"
-              id="addScene">
-
+              id="addScene"
+            >
               + Add scene
-
             </button>
 
             <label>
@@ -593,7 +599,7 @@
                 </option>
 
                 <option value="line" selected>
-                  Full line (recommended)
+                  Full line (recommended for readability)
                 </option>
 
               </select>
@@ -605,7 +611,8 @@
               <input
                 type="checkbox"
                 name="subtitles"
-                checked>
+                checked
+              >
 
               Show dialogue captions
 
@@ -615,7 +622,8 @@
 
               <input
                 type="checkbox"
-                name="music">
+                name="music"
+              >
 
               Add a quiet synthesized background tone
 
@@ -626,7 +634,8 @@
               <input
                 type="checkbox"
                 name="satire"
-                checked>
+                checked
+              >
 
               Fictional satire label
 
@@ -634,29 +643,26 @@
 
             <button
               class="primary"
-              id="movieBtn">
-
+              id="movieBtn"
+            >
               ✦ Render movie
-
             </button>
 
             <small>
-
               5–60 seconds of scenes +
               3-second logo outro • MP4
-
             </small>
 
           </form>
 
           <small>
-
-            Cloud processing is subject to
-            provider availability and free quotas.
-
+            Cloud processing is subject to provider
+            availability and free quotas.
           </small>
 
         </section>
+
+        <!-- Private project library -->
 
         <section class="panel">
 
@@ -664,14 +670,13 @@
             02 / LIBRARY
           </div>
 
-          <h2>My creations</h2>
+          <h2>
+            My creations
+          </h2>
 
           <p id="stats">
             Your projects will appear here.
           </p>
-
-          <!-- V12 editor is automatically inserted
-               by quick-edit.js -->
 
           <div id="projects"></div>
 
@@ -684,8 +689,8 @@
     <p
       id="notice"
       role="status"
-      aria-live="polite">
-    </p>
+      aria-live="polite"
+    ></p>
 
   </main>
 
