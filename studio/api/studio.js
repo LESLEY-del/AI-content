@@ -17,7 +17,7 @@ const fail = (status,message) =>
 const env = process.env;
 
 const json = (res,status,value) => {
-  res.statusCode = status;
+  res.statusCode=status;
   res.setHeader('Content-Type','application/json');
   res.setHeader('Cache-Control','no-store');
   res.end(JSON.stringify(value));
@@ -31,7 +31,7 @@ async function request(url,options={}) {
     redirect:'error'
   });
 
-  if(!r.ok) {
+  if (!r.ok) {
 
     throw fail(
       r.status===429?429:r.status===401?401:502,
@@ -42,6 +42,7 @@ async function request(url,options={}) {
   }
 
   return r;
+
 }
 
 const HF_ORIGIN =
@@ -61,7 +62,8 @@ async function hfVideo(
     '1:1':[512,512]
   })[aspectRatio] || [512,704];
 
-  const signal = AbortSignal.timeout(180000);
+  const signal =
+    AbortSignal.timeout(180000);
 
   const headers = {
     Authorization:'Bearer '+env.HF_TOKEN,
@@ -70,14 +72,17 @@ async function hfVideo(
 
   async function hf(path,options={}) {
 
-    const r = await fetch(HF_ORIGIN+path,{
-      ...options,
-      headers,
-      signal,
-      redirect:'error'
-    });
+    const r = await fetch(
+      HF_ORIGIN+path,
+      {
+        ...options,
+        headers,
+        signal,
+        redirect:'error'
+      }
+    );
 
-    if(!r.ok) {
+    if (!r.ok) {
 
       throw fail(
         r.status===429?429:502,
@@ -88,17 +93,18 @@ async function hfVideo(
     }
 
     return r;
+
   }
 
   let image = null;
 
-  if(reference) {
+  if (reference) {
 
     const match =
       /^data:image\/jpeg;base64,([A-Za-z0-9+/]+={0,2})$/
         .exec(reference);
 
-    if(!match || reference.length>1340000) {
+    if (!match || reference.length>1340000) {
 
       throw fail(
         400,
@@ -107,9 +113,12 @@ async function hfVideo(
 
     }
 
-    const bytes = Buffer.from(match[1],'base64');
+    const bytes = Buffer.from(
+      match[1],
+      'base64'
+    );
 
-    if(
+    if (
       bytes.length>1000000 ||
       bytes[0]!==255 ||
       bytes[1]!==216
@@ -143,7 +152,7 @@ async function hfVideo(
       }
     );
 
-    if(!upload.ok) {
+    if (!upload.ok) {
 
       throw fail(
         502,
@@ -155,7 +164,7 @@ async function hfVideo(
 
     const paths = await upload.json();
 
-    if(
+    if (
       typeof paths?.[0]!=='string' ||
       !paths[0].startsWith('/')
     ) {
@@ -169,21 +178,23 @@ async function hfVideo(
 
     image = {
       path:paths[0],
-      meta:{_type:'gradio.FileData'}
+      meta:{
+        _type:'gradio.FileData'
+      }
     };
 
   }
 
   const endpoint =
-    '/gradio_api/call/' +
+    '/gradio_api/call/'+
     (image?'image_to_video':'text_to_video');
 
   const negative =
     /photorealistic live-action/i.test(prompt)
 
-    ? 'cartoon, illustration, CGI, waxy skin, plastic faces, distorted hands, identity changes, blurry, jittery, unnatural motion'
+      ? 'cartoon, illustration, CGI, waxy skin, plastic faces, distorted hands, identity changes, blurry, jittery, unnatural motion'
 
-    : 'blurry, distorted, jittery, unstable faces, unnatural motion';
+      : 'blurry, distorted, jittery, unstable faces, unnatural motion';
 
   const job = await (
     await hf(endpoint,{
@@ -208,7 +219,10 @@ async function hfVideo(
     })
   ).json();
 
-  if(!/^[a-zA-Z0-9_-]{1,100}$/.test(job.event_id||'')) {
+  if (
+    !/^[a-zA-Z0-9_-]{1,100}$/
+      .test(job.event_id||'')
+  ) {
 
     throw fail(
       502,
@@ -217,17 +231,19 @@ async function hfVideo(
 
   }
 
-  const result = await hf(endpoint+'/'+job.event_id);
+  const result =
+    await hf(endpoint+'/'+job.event_id);
+
   const stream = await result.text();
 
   let output;
 
-  for(const block of stream.split(/\r?\n\r?\n/)) {
+  for (const block of stream.split(/\r?\n\r?\n/)) {
 
     const event =
       block.match(/^event:\s*(.+)$/m)?.[1]?.trim();
 
-    if(event==='error') {
+    if (event==='error') {
 
       throw fail(
         502,
@@ -236,7 +252,7 @@ async function hfVideo(
 
     }
 
-    if(event==='complete') {
+    if (event==='complete') {
 
       const raw = block
         .split(/\r?\n/)
@@ -244,15 +260,16 @@ async function hfVideo(
         .map(l=>l.slice(5).trimStart())
         .join('\n');
 
-      output = JSON.parse(raw);
+      output=JSON.parse(raw);
 
     }
 
   }
 
-  const video = output?.[0]?.video || output?.[0];
+  const video =
+    output?.[0]?.video || output?.[0];
 
-  if(!video?.url && !video?.path) {
+  if (!video?.url && !video?.path) {
 
     throw fail(
       502,
@@ -262,36 +279,42 @@ async function hfVideo(
   }
 
   const url = new URL(
-    video.url || ('/gradio_api/file='+video.path),
+    video.url ||
+    ('/gradio_api/file='+video.path),
     HF_ORIGIN
   );
 
-  if(
+  if (
     url.origin!==HF_ORIGIN ||
     !/^\/(?:gradio_api\/)?file=/.test(url.pathname)
   ) {
 
-    throw fail(502,'Unexpected video file URL.');
+    throw fail(
+      502,
+      'Unexpected video file URL.'
+    );
 
   }
 
-  const r = await hf(url.pathname+url.search);
+  const r = await hf(
+    url.pathname+url.search
+  );
 
   const reader = r.body.getReader();
 
-  const chunks = [];
+  const chunks=[];
 
-  let total = 0;
+  let total=0;
 
-  for(;;) {
+  for (;;) {
 
     const {done,value} = await reader.read();
 
-    if(done) break;
+    if (done) break;
 
-    total += value.length;
+    total+=value.length;
 
-    if(total>25000000) {
+    if (total>25000000) {
 
       await reader.cancel();
 
@@ -308,7 +331,7 @@ async function hfVideo(
 
   const data = Buffer.concat(chunks);
 
-  if(
+  if (
     data.length<12 ||
     data.toString('ascii',4,8)!=='ftyp'
   ) {
@@ -321,39 +344,60 @@ async function hfVideo(
   }
 
   return data;
+
 }
 
 export default async function handler(req,res) {
 
   try {
 
-    const base = env.SUPABASE_URL?.replace(/\/$/,'');
-    const key = env.SUPABASE_ANON_KEY;
+    const base =
+      env.SUPABASE_URL?.replace(/\/$/,'');
+
+    const key =
+      env.SUPABASE_ANON_KEY;
 
     const action = new URL(
       req.url,
       'http://localhost'
     ).searchParams.get('action');
 
-    if(action==='config') {
+    // CONFIGURATION
+
+    if (action==='config') {
 
       return json(res,200,{
-        configured:!!(base&&key&&env.OWNER_EMAIL),
-        image:!!(env.CF_ACCOUNT_ID&&env.CF_AI_TOKEN),
-        video:!!(env.HF_TOKEN||env.VIDEO_ENDPOINT),
-        reference:!!env.HF_TOKEN,
-        movie:!!(env.CF_ACCOUNT_ID&&env.CF_AI_TOKEN),
+
+        configured:
+          !!(base&&key&&env.OWNER_EMAIL),
+
+        image:
+          !!(env.CF_ACCOUNT_ID&&env.CF_AI_TOKEN),
+
+        video:
+          !!(env.HF_TOKEN||env.VIDEO_ENDPOINT),
+
+        reference:
+          !!env.HF_TOKEN,
+
+        movie:
+          !!(env.CF_ACCOUNT_ID&&env.CF_AI_TOKEN),
+
         version:'movie-v8',
-        lipSyncConfigured:!!env.HF_TOKEN,
+
+        lipSyncConfigured:
+          !!env.HF_TOKEN,
+
         missingVideo:
           env.HF_TOKEN||env.VIDEO_ENDPOINT
             ? []
             : ['HF_TOKEN']
+
       });
 
     }
 
-    if(!base||!key||!env.OWNER_EMAIL) {
+    if (!base||!key||!env.OWNER_EMAIL) {
 
       throw fail(
         503,
@@ -362,29 +406,29 @@ export default async function handler(req,res) {
 
     }
 
-    let body = {};
+    let body={};
 
-    if(req.method==='POST') {
+    if (req.method==='POST') {
 
-      if(req.body && typeof req.body==='object') {
+      if (req.body && typeof req.body==='object') {
 
-        body = req.body;
+        body=req.body;
 
       } else {
 
-        let raw = '';
+        let raw='';
 
-        if(typeof req.body==='string') {
+        if (typeof req.body==='string') {
 
-          raw = req.body;
+          raw=req.body;
 
         } else {
 
-          for await(const chunk of req) {
+          for await (const chunk of req) {
 
-            raw += chunk;
+            raw+=chunk;
 
-            if(raw.length>1500000) {
+            if (raw.length>1500000) {
 
               throw fail(413,'Request too large');
 
@@ -396,7 +440,7 @@ export default async function handler(req,res) {
 
         try {
 
-          body = JSON.parse(raw||'{}');
+          body=JSON.parse(raw||'{}');
 
         } catch {
 
@@ -408,7 +452,7 @@ export default async function handler(req,res) {
 
     }
 
-    if(
+    if (
       body.aspectRatio!==undefined &&
       ![
         '16:9',
@@ -419,7 +463,10 @@ export default async function handler(req,res) {
       ].includes(body.aspectRatio)
     ) {
 
-      throw fail(400,'Choose a valid output format.');
+      throw fail(
+        400,
+        'Choose a valid output format.'
+      );
 
     }
 
@@ -428,16 +475,19 @@ export default async function handler(req,res) {
       'Content-Type':'application/json'
     };
 
-    // LOGIN
+    // OWNER LOGIN
 
-    if(action==='login' && req.method==='POST') {
+    if (action==='login'&&req.method==='POST') {
 
-      if(
-        String(body.email).toLowerCase() !==
+      if (
+        String(body.email).toLowerCase()!==
         env.OWNER_EMAIL.toLowerCase()
       ) {
 
-        throw fail(403,'Private studio: owner only.');
+        throw fail(
+          403,
+          'Private studio: owner only.'
+        );
 
       }
 
@@ -462,9 +512,9 @@ export default async function handler(req,res) {
 
     }
 
-    // REFRESH SESSION
+    // REFRESH AUTHENTICATION
 
-    if(action==='refresh' && req.method==='POST') {
+    if (action==='refresh'&&req.method==='POST') {
 
       const r = await request(
         base+'/auth/v1/token?grant_type=refresh_token',
@@ -479,8 +529,8 @@ export default async function handler(req,res) {
 
       const s = await r.json();
 
-      if(
-        s.user?.email?.toLowerCase() !==
+      if (
+        s.user?.email?.toLowerCase()!==
         env.OWNER_EMAIL.toLowerCase()
       ) {
 
@@ -497,10 +547,8 @@ export default async function handler(req,res) {
 
     const token = req.headers.authorization;
 
-    if(!token?.startsWith('Bearer ')) {
-
+    if (!token?.startsWith('Bearer ')) {
       throw fail(401,'Please sign in.');
-
     }
 
     const h = {
@@ -509,34 +557,38 @@ export default async function handler(req,res) {
     };
 
     const user = await (
-      await request(base+'/auth/v1/user',{headers:h})
+      await request(
+        base+'/auth/v1/user',
+        {headers:h}
+      )
     ).json();
 
-    if(
-      user.email?.toLowerCase() !==
+    if (
+      user.email?.toLowerCase()!==
       env.OWNER_EMAIL.toLowerCase()
     ) {
-
       throw fail(403,'Owner only');
-
     }
 
-    const table = base+'/rest/v1/projects';
+    const table =
+      base+'/rest/v1/projects';
 
-    const storage = base+'/storage/v1';
+    const storage =
+      base+'/storage/v1';
 
-    const own = 'user_id=eq.'+user.id;
+    const own =
+      'user_id=eq.'+user.id;
 
-    const getProjects = async()=> {
+    const getProjects = async()=> (
 
-      return (
+      await (
         await request(
           table+'?'+own+'&order=created_at.desc',
           {headers:h}
         )
-      ).json();
+      ).json()
 
-    };
+    );
 
     const signed = async(p,download=false)=> {
 
@@ -546,7 +598,9 @@ export default async function handler(req,res) {
           {
             method:'POST',
             headers:h,
-            body:JSON.stringify({expiresIn:300})
+            body:JSON.stringify({
+              expiresIn:300
+            })
           }
         )
       ).json();
@@ -559,6 +613,7 @@ export default async function handler(req,res) {
       })[p.mime];
 
       return storage+d.signedURL+
+
         (
           download
             ? '&download='+encodeURIComponent(p.id+'.'+ext)
@@ -567,20 +622,24 @@ export default async function handler(req,res) {
 
     };
 
-    if(action==='list' && req.method==='GET') {
+    // SAVED PROJECTS
 
-      return json(res,200,await getProjects());
+    if (action==='list'&&req.method==='GET') {
+
+      return json(
+        res,
+        200,
+        await getProjects()
+      );
 
     }
 
-    // PREVIEW, DOWNLOAD AND DELETE
-
-    if(
+    if (
       ['preview','download','delete'].includes(action) &&
       req.method==='POST'
     ) {
 
-      if(!/^[0-9a-f-]{36}$/i.test(body.id||'')) {
+      if (!/^[0-9a-f-]{36}$/i.test(body.id||'')) {
 
         throw fail(400,'Invalid project');
 
@@ -595,9 +654,13 @@ export default async function handler(req,res) {
         ).json()
       )[0];
 
-      if(!p) throw fail(404,'Project not found');
+      if (!p) {
 
-      if(action!=='delete') {
+        throw fail(404,'Project not found');
+
+      }
+
+      if (action!=='delete') {
 
         return json(res,200,{
           url:await signed(p,action==='download')
@@ -605,11 +668,16 @@ export default async function handler(req,res) {
 
       }
 
-      await request(storage+'/object/studio',{
-        method:'DELETE',
-        headers:h,
-        body:JSON.stringify({prefixes:[p.path]})
-      });
+      await request(
+        storage+'/object/studio',
+        {
+          method:'DELETE',
+          headers:h,
+          body:JSON.stringify({
+            prefixes:[p.path]
+          })
+        }
+      );
 
       await request(
         table+'?'+own+'&id=eq.'+p.id,
@@ -619,15 +687,17 @@ export default async function handler(req,res) {
         }
       );
 
-      return json(res,200,{deleted:true});
+      return json(res,200,{
+        deleted:true
+      });
 
     }
 
-    // SYNTHETIC CHARACTER VOICES
+    // CLOUDFLARE VOICE GENERATION
 
     const voice = async(text,speaker)=> {
 
-      if(!env.CF_ACCOUNT_ID||!env.CF_AI_TOKEN) {
+      if (!env.CF_ACCOUNT_ID||!env.CF_AI_TOKEN) {
 
         throw fail(
           503,
@@ -637,29 +707,44 @@ export default async function handler(req,res) {
       }
 
       const response = await request(
+
         'https://api.cloudflare.com/client/v4/accounts/'+
         env.CF_ACCOUNT_ID+
         '/ai/run/@cf/deepgram/aura-1',
+
         {
           method:'POST',
+
           headers:{
             Authorization:'Bearer '+env.CF_AI_TOKEN,
             'Content-Type':'application/json'
           },
+
           body:JSON.stringify({
+
             text,
+
             speaker:[
               'angus',
               'orion',
               'asteria',
               'luna'
-            ].includes(speaker)?speaker:'angus',
+            ].includes(speaker)
+              ? speaker
+              : 'angus',
+
             encoding:'mp3'
+
           })
         }
+
       );
 
-      if(!response.headers.get('content-type')?.includes('audio/')) {
+      if (
+        !response.headers
+          .get('content-type')
+          ?.includes('audio/')
+      ) {
 
         throw fail(
           502,
@@ -672,7 +757,10 @@ export default async function handler(req,res) {
         await response.arrayBuffer()
       );
 
-      if(!audio.length||audio.length>3000000) {
+      if (
+        !audio.length ||
+        audio.length>3000000
+      ) {
 
         throw fail(
           502,
@@ -685,6 +773,8 @@ export default async function handler(req,res) {
 
     };
 
+    // DIALOGUE, TIMING AND SUBTITLES
+
     const prepareVoice = async(
       text,
       speaker,
@@ -695,27 +785,42 @@ export default async function handler(req,res) {
       effectAt
     )=> {
 
-      if(!text) return {captionTiming:'none'};
+      if (!text) {
 
-      const audio = await voice(text,speaker);
+        return {
+          captionTiming:'none'
+        };
 
-      const duration = await audioDuration(audio);
+      }
+
+      const audio = await voice(
+        text,
+        speaker
+      );
+
+      const duration =
+        await audioDuration(audio);
 
       const voiceDelay =
-        effect==='bang'&&effectAt<=200?450:0;
+        effect==='bang'&&effectAt<=200
+          ? 450
+          : 0;
 
-      if(duration+voiceDelay/1000>seconds-0.10) {
+      if (
+        duration+voiceDelay/1000 >
+        seconds-0.10
+      ) {
 
         throw fail(
           400,
           'Voice needs '+
           (duration+voiceDelay/1000).toFixed(1)+
-          ' seconds. Choose a longer scene or shorten dialogue. No video GPU was used.'
+          ' seconds. Choose a longer scene or shorten the dialogue. No video GPU was used for this attempt.'
         );
 
       }
 
-      if(!subtitles) {
+      if (!subtitles) {
 
         return {
           audio,
@@ -725,7 +830,7 @@ export default async function handler(req,res) {
 
       }
 
-      if(captionMode==='line') {
+      if (captionMode==='line') {
 
         return {
           audio,
@@ -736,35 +841,46 @@ export default async function handler(req,res) {
 
       }
 
-      let cues = estimatedCues(text,duration);
+      let cues =
+        estimatedCues(text,duration);
 
-      let captionTiming = 'estimated';
+      let captionTiming='estimated';
 
-      if(captionMode!=='estimated') {
+      if (captionMode!=='estimated') {
 
         try {
 
           const r = await fetch(
+
             'https://api.cloudflare.com/client/v4/accounts/'+
             env.CF_ACCOUNT_ID+
             '/ai/run/@cf/openai/whisper',
+
             {
               method:'POST',
+
               headers:{
                 Authorization:'Bearer '+env.CF_AI_TOKEN,
                 'Content-Type':'application/json'
               },
+
               body:JSON.stringify({
                 audio:Array.from(audio)
               }),
+
               signal:AbortSignal.timeout(25000),
+
               redirect:'error'
+
             }
+
           );
 
-          if(!r.ok) {
+          if (!r.ok) {
 
-            throw Error('Speech timing unavailable');
+            throw Error(
+              'Speech timing unavailable'
+            );
 
           }
 
@@ -780,34 +896,51 @@ export default async function handler(req,res) {
           const normalized = w=>
             w.toLowerCase().replace(/[^a-z0-9]/g,'');
 
-          if(
+          if (
+
             Array.isArray(words) &&
+
             words.length===original.length &&
+
             words.every((w,i)=>
+
               typeof w.word==='string' &&
+
               normalized(w.word)===normalized(original[i]) &&
+
               Number.isFinite(w.start) &&
+
               Number.isFinite(w.end) &&
+
               w.start>=0 &&
+
               w.end>w.start &&
+
               w.end<=duration+0.5 &&
+
               (i===0||w.start>=words[i-1].start)
+
             )
+
           ) {
 
-            cues = words.map((w,i)=>({
+            cues=words.map((w,i)=>({
+
               text:original[i],
+
               start:w.start,
+
               end:Math.min(duration,w.end)
+
             }));
 
-            captionTiming = 'speech-recognized';
+            captionTiming='speech-recognized';
 
           }
 
         } catch {
 
-          // Use estimated timings if recognition fails.
+          // Use clearly marked estimated timings.
 
         }
 
@@ -833,7 +966,7 @@ export default async function handler(req,res) {
           ? (effect==='bang'?0.08:1.8)
           : Number(value);
 
-      if(
+      if (
         !Number.isFinite(time) ||
         time<0 ||
         time>=seconds
@@ -850,21 +983,32 @@ export default async function handler(req,res) {
 
     };
 
-    if(action==='audio_preview'&&req.method==='POST') {
+    // AUDIO PREVIEW
 
-      const seconds = Number(body.seconds||5);
+    if (
+      action==='audio_preview' &&
+      req.method==='POST'
+    ) {
 
-      const effect = String(body.effect||'');
+      const seconds =
+        Number(body.seconds||5);
 
-      if(![5,8].includes(seconds)) {
+      const effect =
+        String(body.effect||'');
 
-        throw fail(400,'Choose 5 or 8 seconds.');
+      if (![5,8].includes(seconds)) {
+
+        throw fail(
+          400,
+          'Choose 5 or 8 seconds.'
+        );
 
       }
 
-      const dialogue = String(body.dialogue||'').trim();
+      const dialogue =
+        String(body.dialogue||'').trim();
 
-      if(
+      if (
         dialogue.length>seconds*12 ||
         dialogue.split(/\s+/).filter(Boolean).length>seconds*2
       ) {
@@ -876,7 +1020,7 @@ export default async function handler(req,res) {
 
       }
 
-      if(
+      if (
         !dialogue &&
         !['bang','pen','laugh'].includes(effect)
       ) {
@@ -888,11 +1032,12 @@ export default async function handler(req,res) {
 
       }
 
-      const effectAt = effectMilliseconds(
-        body.effectAt,
-        seconds,
-        effect
-      );
+      const effectAt =
+        effectMilliseconds(
+          body.effectAt,
+          seconds,
+          effect
+        );
 
       const speech = await prepareVoice(
         dialogue,
@@ -912,45 +1057,61 @@ export default async function handler(req,res) {
       });
 
       return json(res,200,{
-        audio:'data:audio/mpeg;base64,'+
+
+        audio:
+          'data:audio/mpeg;base64,'+
           audio.toString('base64')
+
       });
 
     }
 
-    // LOAD ONLY THE OWNER'S SAVED MEDIA
+    // FETCH SAVED MEDIA
 
     const ownedMedia = async(id)=> {
 
-      if(!/^[0-9a-f-]{36}$/i.test(id||'')) {
+      if (!/^[0-9a-f-]{36}$/i.test(id||'')) {
 
-        throw fail(400,'Choose a saved project.');
+        throw fail(
+          400,
+          'Choose a saved project.'
+        );
 
       }
 
       const p = (
+
         await (
+
           await request(
             table+'?'+own+'&id=eq.'+id,
             {headers:h}
           )
+
         ).json()
+
       )[0];
 
-      if(!p) {
+      if (!p) {
 
-        throw fail(404,'Scene project not found.');
+        throw fail(
+          404,
+          'Scene project not found.'
+        );
 
       }
 
-      if(
+      if (
+
         ![
           'image/jpeg',
           'image/png',
           'video/mp4',
           'video/webm'
         ].includes(p.mime) ||
+
         Number(p.bytes)>25000000
+
       ) {
 
         throw fail(
@@ -961,15 +1122,22 @@ export default async function handler(req,res) {
       }
 
       const data = Buffer.from(
+
         await (
+
           await request(
             storage+'/object/authenticated/studio/'+p.path,
             {headers:h}
           )
+
         ).arrayBuffer()
+
       );
 
-      if(!data.length||data.length>25000000) {
+      if (
+        !data.length ||
+        data.length>25000000
+      ) {
 
         throw fail(
           413,
@@ -982,11 +1150,20 @@ export default async function handler(req,res) {
 
     };
 
-    if(action==='reference_frame'&&req.method==='POST') {
+    // REFERENCE FRAME
+
+    if (
+      action==='reference_frame' &&
+      req.method==='POST'
+    ) {
 
       const at = Number(body.at??3);
 
-      if(!Number.isFinite(at)||at<0||at>60) {
+      if (
+        !Number.isFinite(at) ||
+        at<0 ||
+        at>60
+      ) {
 
         throw fail(
           400,
@@ -995,7 +1172,8 @@ export default async function handler(req,res) {
 
       }
 
-      const {p,data} = await ownedMedia(body.id);
+      const {p,data} =
+        await ownedMedia(body.id);
 
       const image = await referenceFrame(
         data,
@@ -1004,13 +1182,14 @@ export default async function handler(req,res) {
       );
 
       return json(res,200,{
-        reference:'data:image/jpeg;base64,'+
+        reference:
+          'data:image/jpeg;base64,'+
           image.toString('base64')
       });
 
     }
 
-    // SAVE PROJECT TO SUPABASE
+    // SAVE GENERATED OR EDITED FILES
 
     const save = async(
       data,
@@ -1021,7 +1200,10 @@ export default async function handler(req,res) {
       extra={}
     )=> {
 
-      if(!data.length||data.length>25000000) {
+      if (
+        !data.length ||
+        data.length>25000000
+      ) {
 
         throw fail(
           413,
@@ -1039,28 +1221,43 @@ export default async function handler(req,res) {
             ? 'mp4'
             : 'webm';
 
-      const path = user.id+'/'+id+'.'+ext;
+      const path =
+        user.id+'/'+id+'.'+ext;
 
-      await request(storage+'/object/studio/'+path,{
-        method:'POST',
-        headers:{
-          ...h,
-          'Content-Type':mime
-        },
-        body:data
-      });
+      await request(
+        storage+'/object/studio/'+path,
+        {
+          method:'POST',
+
+          headers:{
+            ...h,
+            'Content-Type':mime
+          },
+
+          body:data
+        }
+      );
 
       const p = {
+
         id,
+
         user_id:user.id,
+
         title:String(
           title||prompt.slice(0,60)
         ).slice(0,100),
+
         prompt,
+
         kind,
+
         path,
+
         mime,
+
         bytes:data.length
+
       };
 
       try {
@@ -1073,13 +1270,16 @@ export default async function handler(req,res) {
 
       } catch(e) {
 
-        await request(storage+'/object/studio',{
-          method:'DELETE',
-          headers:h,
-          body:JSON.stringify({
-            prefixes:[path]
-          })
-        }).catch(()=>{});
+        await request(
+          storage+'/object/studio',
+          {
+            method:'DELETE',
+            headers:h,
+            body:JSON.stringify({
+              prefixes:[path]
+            })
+          }
+        ).catch(()=>{});
 
         throw e;
 
@@ -1092,29 +1292,100 @@ export default async function handler(req,res) {
 
     };
 
-    // V10 QUICK VIDEO EDITOR
+    // V11 BRANDED VIDEO INTRO AND FEMALE VOICE
 
-    if(action==='quick_edit'&&req.method==='POST') {
+    if (
+      action==='quick_edit' &&
+      req.method==='POST'
+    ) {
 
-      const {p,data} = await ownedMedia(body.id);
+      const {p,data} =
+        await ownedMedia(body.id);
 
-      if(!p.mime?.startsWith('video/')) {
+      if (!p.mime?.startsWith('video/')) {
 
-        throw fail(400,'Choose a saved video.');
+        throw fail(
+          400,
+          'Choose a saved video.'
+        );
 
       }
 
-      const output = await quickEdit(data,{
+      const intro = body.intro===true;
 
-        preset:body.preset,
+      const introText = intro
+        ? String(body.introText||'').trim()
+        : '';
 
-        aspectRatio:body.aspectRatio,
+      if (
+        introText.length>150 ||
+        introText.split(/\s+/).filter(Boolean).length>25
+      ) {
 
-        start:body.start,
+        throw fail(
+          400,
+          'Keep the introduction under 150 characters and 25 words.'
+        );
 
-        end:body.end
+      }
 
-      });
+      let introAudio;
+
+      let introSeconds=3;
+
+      if (introText) {
+
+        introAudio = await voice(
+
+          introText,
+
+          body.introVoice==='luna'
+            ? 'luna'
+            : 'asteria'
+
+        );
+
+        const spoken =
+          await audioDuration(introAudio);
+
+        introSeconds = Math.max(
+          3,
+          Math.ceil((spoken+0.8)*24)/24
+        );
+
+        if (introSeconds>12) {
+
+          throw fail(
+            400,
+            'Opening voice is too long. Shorten the POV line.'
+          );
+
+        }
+
+      }
+
+      const output = await quickEdit(
+        data,
+        {
+
+          preset:body.preset,
+
+          aspectRatio:body.aspectRatio,
+
+          start:body.start,
+
+          end:body.end,
+
+          intro,
+
+          introText,
+
+          introAudio,
+
+          introSeconds
+
+        }
+      );
 
       return await save(
 
@@ -1134,9 +1405,12 @@ export default async function handler(req,res) {
 
     // EXPERIMENTAL LIP SYNCHRONIZATION
 
-    if(action==='lip_sync'&&req.method==='POST') {
+    if (
+      action==='lip_sync' &&
+      req.method==='POST'
+    ) {
 
-      if(!env.HF_TOKEN) {
+      if (!env.HF_TOKEN) {
 
         throw fail(
           503,
@@ -1145,7 +1419,7 @@ export default async function handler(req,res) {
 
       }
 
-      if(
+      if (
         body.consent!==true ||
         body.singleSpeaker!==true
       ) {
@@ -1159,7 +1433,7 @@ export default async function handler(req,res) {
 
       const seconds = Number(body.seconds);
 
-      if(![5,8].includes(seconds)) {
+      if (![5,8].includes(seconds)) {
 
         throw fail(
           400,
@@ -1168,9 +1442,13 @@ export default async function handler(req,res) {
 
       }
 
-      const {p,data} = await ownedMedia(body.id);
+      const {p,data} =
+        await ownedMedia(body.id);
 
-      if(p.kind!=='video'||p.mime!=='video/mp4') {
+      if (
+        p.kind!=='video' ||
+        p.mime!=='video/mp4'
+      ) {
 
         throw fail(
           400,
@@ -1179,48 +1457,63 @@ export default async function handler(req,res) {
 
       }
 
-      const tracks = await splitForLipSync(
-        data,
-        seconds
-      );
+      const tracks =
+        await splitForLipSync(data,seconds);
 
       const synced = await lipSync(
+
         tracks.video,
+
         tracks.audio,
+
         env.HF_TOKEN
+
       );
 
       const result = await renderMovie(
+
         [{
           data:synced,
           mime:'video/mp4',
           seconds,
           audio:tracks.audio
         }],
+
         {
           satire:true,
           aspectRatio:body.aspectRatio
         }
+
       );
 
       return await save(
+
         result,
+
         'video/mp4',
+
         'video',
+
         'Experimental LatentSync result from '+p.id,
+
         body.title||p.title+' - Lip sync',
+
         {
           lipSync:'provider-result-unverified'
         }
+
       );
 
     }
 
     // MOVIE MAKER
 
-    if(action==='movie'&&req.method==='POST') {
+    if (
+      action==='movie' &&
+      req.method==='POST'
+    ) {
 
-      if(!env.CF_ACCOUNT_ID||!env.CF_AI_TOKEN) {
+      if (!env.CF_ACCOUNT_ID||!env.CF_AI_TOKEN) {
 
         throw fail(
           503,
@@ -1229,20 +1522,26 @@ export default async function handler(req,res) {
 
       }
 
-      if(
+      if (
         !Array.isArray(body.scenes) ||
         body.scenes.length<1 ||
         body.scenes.length>8
       ) {
 
-        throw fail(400,'Choose 1–8 scenes.');
+        throw fail(
+          400,
+          'Choose 1–8 scenes.'
+        );
 
       }
 
-      if(
+      if (
+
         body.scenes.reduce(
-          (sum,s)=>sum+Number(s.seconds),0
+          (sum,s)=>sum+Number(s.seconds),
+          0
         )>60
+
       ) {
 
         throw fail(
@@ -1254,17 +1553,20 @@ export default async function handler(req,res) {
 
       const scenes = await Promise.all(
 
-        body.scenes.map(async s=> {
+        body.scenes.map(async s=>{
 
-          if(!/^[0-9a-f-]{36}$/i.test(s.id||'')) {
+          if (!/^[0-9a-f-]{36}$/i.test(s.id||'')) {
 
-            throw fail(400,'Choose a saved project.');
+            throw fail(
+              400,
+              'Choose a saved project.'
+            );
 
           }
 
           const seconds = Number(s.seconds);
 
-          if(![5,8,10,15].includes(seconds)) {
+          if (![5,8,10,15].includes(seconds)) {
 
             throw fail(
               400,
@@ -1273,9 +1575,10 @@ export default async function handler(req,res) {
 
           }
 
-          const text = String(s.dialogue||'').trim();
+          const text =
+            String(s.dialogue||'').trim();
 
-          if(
+          if (
             text.length>180 ||
             text.length>seconds*13 ||
             text.split(/\s+/).filter(Boolean).length>seconds*2
@@ -1288,11 +1591,13 @@ export default async function handler(req,res) {
 
           }
 
-          const {p,data} = await ownedMedia(s.id);
+          const {p,data} =
+            await ownedMedia(s.id);
 
-          const startAt = Number(s.startAt??0);
+          const startAt =
+            Number(s.startAt??0);
 
-          if(
+          if (
             !Number.isFinite(startAt) ||
             startAt<0 ||
             startAt>60
@@ -1305,85 +1610,135 @@ export default async function handler(req,res) {
 
           }
 
-          const effect = String(s.effect||'');
+          const effect =
+            String(s.effect||'');
 
-          const effectAt = effectMilliseconds(
-            s.effectAt,
-            seconds,
-            effect
-          );
+          const effectAt =
+            effectMilliseconds(
+              s.effectAt,
+              seconds,
+              effect
+            );
 
           const speech = await prepareVoice(
+
             text,
+
             s.speaker,
+
             seconds,
+
             effect,
+
             body.captionMode,
+
             body.subtitles!==false,
+
             effectAt
+
           );
 
           return {
+
             data,
+
             mime:p.mime,
+
             seconds,
+
             ...speech,
+
             startAt,
-            motion:s.motion==='loop'?'loop':'freeze',
+
+            motion:
+              s.motion==='loop'
+                ? 'loop'
+                : 'freeze',
+
             effect,
+
             effectAt
+
           };
 
         })
 
       );
 
-      const data = await renderMovie(scenes,{
+      const data = await renderMovie(
+        scenes,
+        {
 
-        music:!!body.music,
+          music:!!body.music,
 
-        satire:!!body.satire,
+          satire:!!body.satire,
 
-        aspectRatio:body.aspectRatio,
+          aspectRatio:body.aspectRatio,
 
-        transition:body.transition==='fade'
-          ? 'fade'
-          : 'cut'
+          transition:
+            body.transition==='fade'
+              ? 'fade'
+              : 'cut'
 
-      });
+        }
+      );
 
       return await save(
+
         data,
+
         'video/mp4',
+
         'video',
+
         'Movie assembled from saved scenes',
+
         body.title||'Young Tee movie',
+
         {
+
           captionTiming:
-            scenes.some(s=>s.captionTiming==='estimated')
+
+            scenes.some(
+              s=>s.captionTiming==='estimated'
+            )
+
               ? 'estimated'
+
               : scenes.some(
-                  s=>s.captionTiming==='speech-recognized'
-                )
+                s=>s.captionTiming==='speech-recognized'
+              )
+
                 ? 'speech-recognized'
+
                 : 'none'
+
         }
+
       );
 
     }
 
-    // AI IMAGE, CARTOON AND VIDEO GENERATION
+    // IMAGE, CARTOON AND VIDEO GENERATION
 
-    if(action==='generate'&&req.method==='POST') {
+    if (
+      action==='generate' &&
+      req.method==='POST'
+    ) {
 
       const kind = body.kind;
 
-      const prompt = String(body.prompt||'').trim();
+      const prompt =
+        String(body.prompt||'').trim();
 
-      if(
+      if (
+
         !['image','cartoon','video'].includes(kind) ||
+
         !prompt ||
+
         prompt.length>1500
+
       ) {
 
         throw fail(
@@ -1395,9 +1750,9 @@ export default async function handler(req,res) {
 
       let data,mime,captionTiming;
 
-      if(kind==='video') {
+      if (kind==='video') {
 
-        if(body.reference&&!env.HF_TOKEN) {
+        if (body.reference&&!env.HF_TOKEN) {
 
           throw fail(
             503,
@@ -1406,21 +1761,29 @@ export default async function handler(req,res) {
 
         }
 
-        if(env.HF_TOKEN) {
+        if (env.HF_TOKEN) {
 
-          const seconds = Number(body.seconds||5);
+          const seconds =
+            Number(body.seconds||5);
 
-          if(![5,8].includes(seconds)) {
+          if (![5,8].includes(seconds)) {
 
-            throw fail(400,'Choose 5 or 8 seconds.');
+            throw fail(
+              400,
+              'Choose 5 or 8 seconds.'
+            );
 
           }
 
-          const dialogue = String(body.dialogue||'').trim();
+          const dialogue =
+            String(body.dialogue||'').trim();
 
-          if(
+          if (
+
             dialogue.length>seconds*12 ||
+
             dialogue.split(/\s+/).filter(Boolean).length>seconds*2
+
           ) {
 
             throw fail(
@@ -1430,34 +1793,51 @@ export default async function handler(req,res) {
 
           }
 
-          const effect = String(body.effect||'');
+          const effect =
+            String(body.effect||'');
 
-          const effectAt = effectMilliseconds(
-            body.effectAt,
-            seconds,
-            effect
-          );
+          const effectAt =
+            effectMilliseconds(
+              body.effectAt,
+              seconds,
+              effect
+            );
 
           const speech = await prepareVoice(
+
             dialogue,
+
             body.speaker,
+
             seconds,
+
             effect,
+
             body.captionMode,
+
             body.subtitles!==false,
+
             effectAt
+
           );
 
-          captionTiming = speech.captionTiming;
+          captionTiming =
+            speech.captionTiming;
 
           const clip = await hfVideo(
+
             prompt,
+
             seconds,
+
             body.reference,
+
             body.aspectRatio
+
           );
 
           data = await renderMovie(
+
             [{
               data:clip,
               mime:'video/mp4',
@@ -1466,17 +1846,19 @@ export default async function handler(req,res) {
               effect,
               effectAt
             }],
+
             {
               satire:!!body.satire,
               aspectRatio:body.aspectRatio
             }
+
           );
 
-          mime = 'video/mp4';
+          mime='video/mp4';
 
         } else {
 
-          if(!env.VIDEO_ENDPOINT) {
+          if (!env.VIDEO_ENDPOINT) {
 
             throw fail(
               503,
@@ -1485,7 +1867,7 @@ export default async function handler(req,res) {
 
           }
 
-          if(
+          if (
             body.aspectRatio &&
             body.aspectRatio!=='original'
           ) {
@@ -1498,21 +1880,32 @@ export default async function handler(req,res) {
           }
 
           const r = await request(
+
             env.VIDEO_ENDPOINT,
+
             {
               method:'POST',
+
               headers:{
                 'Content-Type':'application/json',
                 Authorization:'Bearer '+(env.VIDEO_TOKEN||'')
               },
-              body:JSON.stringify({prompt})
+
+              body:JSON.stringify({
+                prompt
+              })
+
             }
+
           );
 
           mime = r.headers
-            .get('content-type')?.split(';')[0];
+            .get('content-type')
+            ?.split(';')[0];
 
-          if(!['video/mp4','video/webm'].includes(mime)) {
+          if (
+            !['video/mp4','video/webm'].includes(mime)
+          ) {
 
             throw fail(
               502,
@@ -1521,13 +1914,18 @@ export default async function handler(req,res) {
 
           }
 
-          data = Buffer.from(await r.arrayBuffer());
+          data = Buffer.from(
+            await r.arrayBuffer()
+          );
 
         }
 
       } else {
 
-        if(!env.CF_ACCOUNT_ID||!env.CF_AI_TOKEN) {
+        if (
+          !env.CF_ACCOUNT_ID ||
+          !env.CF_AI_TOKEN
+        ) {
 
           throw fail(
             503,
@@ -1537,27 +1935,40 @@ export default async function handler(req,res) {
         }
 
         const r = await request(
+
           'https://api.cloudflare.com/client/v4/accounts/'+
           env.CF_ACCOUNT_ID+
           '/ai/run/@cf/black-forest-labs/flux-1-schnell',
+
           {
+
             method:'POST',
+
             headers:{
               Authorization:'Bearer '+env.CF_AI_TOKEN,
               'Content-Type':'application/json'
             },
+
             body:JSON.stringify({
-              prompt:kind==='cartoon'
-                ? 'Original colorful animated cartoon illustration, expressive characters, clean shapes, '+prompt
-                : prompt,
+
+              prompt:
+                kind==='cartoon'
+
+                  ? 'Original colorful animated cartoon illustration, expressive characters, clean shapes, '+prompt
+
+                  : prompt,
+
               steps:4
+
             })
+
           }
+
         );
 
         const j = await r.json();
 
-        if(!j.result?.image) {
+        if (!j.result?.image) {
 
           throw fail(
             502,
@@ -1566,34 +1977,55 @@ export default async function handler(req,res) {
 
         }
 
-        data = Buffer.from(j.result.image,'base64');
+        data = Buffer.from(
+          j.result.image,
+          'base64'
+        );
 
-        mime = 'image/jpeg';
+        mime='image/jpeg';
 
       }
 
       return await save(
+
         data,
+
         mime,
+
         kind,
+
         prompt,
+
         body.title,
-        {captionTiming}
+
+        {
+          captionTiming
+        }
+
       );
 
     }
 
-    throw fail(404,'Unknown action');
+    throw fail(
+      404,
+      'Unknown action'
+    );
 
   } catch(e) {
 
-    return json(res,e.status||500,{
+    return json(
+      res,
+      e.status||500,
+      {
 
-      error:e.status
-        ? e.message
-        : 'Request failed or timed out. Check service availability.'
+        error:e.status
 
-    });
+          ? e.message
+
+          : 'Request failed or timed out. Check service availability.'
+
+      }
+    );
 
   }
 
