@@ -1,4 +1,5 @@
-/* V15: Funny voice effects, recording and preview. */
+/* V15.1: Funny voices and presidential parody effects */
+
 (() => {
   'use strict';
 
@@ -14,10 +15,14 @@
     giant: 'Deep giant — low and dramatic',
     goofy: 'Goofy — wobbly pitch',
     robot: 'Robot — metallic',
-    radio: 'Tiny radio — telephone sound'
+    radio: 'Tiny radio — telephone sound',
+    ramaphosa: 'Ramaphosa parody — warm and measured',
+    trump: 'Donald Trump parody — bright and emphatic',
+    putin: 'Putin parody — low and stern'
   };
 
   function pitchShift(input, ratio, wobble = 0) {
+
     const n = input.length;
     const hop = 480;
     const grain = 960;
@@ -27,6 +32,7 @@
     const weights = new Float32Array(n);
 
     const sample = x => {
+
       if (x < 0 || x >= n) return 0;
 
       const i = Math.floor(x);
@@ -77,6 +83,7 @@
             if (w < 0.05) continue;
 
             const x = out[pos + i] / w;
+
             const y = sample(
               candidate + i * rate
             );
@@ -91,6 +98,7 @@
             Math.abs(offset) / search * 0.025;
 
           if (score > best) {
+
             best = score;
             start = candidate;
           }
@@ -115,35 +123,131 @@
     }
 
     for (let i = 0; i < n; i++) {
-      out[i] /= Math.max(weights[i], 1e-6);
+
+      out[i] /= Math.max(
+        weights[i],
+        1e-6
+      );
     }
 
     return out;
   }
+
+  /* Presidential parody tone processing */
+
+  function parodyTone(
+    input,
+    ratio,
+    cutoff,
+    brightness
+  ) {
+
+    const out = pitchShift(input, ratio);
+
+    let smooth = 0;
+    let low = 0;
+
+    const a =
+      1 - Math.exp(
+        -2 * Math.PI * cutoff / RATE
+      );
+
+    const b =
+      1 - Math.exp(
+        -2 * Math.PI * 650 / RATE
+      );
+
+    for (let i = 0; i < out.length; i++) {
+
+      smooth += a * (out[i] - smooth);
+
+      low += b * (smooth - low);
+
+      out[i] = Math.tanh(
+
+        (
+          smooth +
+          brightness * (smooth - low)
+        ) * 1.15
+
+      ) * 0.9;
+    }
+
+    return out;
+  }
+
+  /* Apply selected voice effect */
 
   function effectSamples(input, style) {
 
     let out = new Float32Array(input);
 
     if (style === 'chipmunk') {
+
       out = pitchShift(input, 1.48);
     }
 
     if (style === 'cartoon') {
+
       out = pitchShift(input, 1.23);
     }
 
     if (style === 'giant') {
+
       out = pitchShift(input, 0.72);
     }
 
     if (style === 'goofy') {
-      out = pitchShift(input, 1.16, 0.13);
+
+      out = pitchShift(
+        input,
+        1.16,
+        0.13
+      );
     }
+
+    /* Ramaphosa parody */
+
+    if (style === 'ramaphosa') {
+
+      out = parodyTone(
+        input,
+        0.95,
+        3800,
+        -0.15
+      );
+    }
+
+    /* Donald Trump parody */
+
+    if (style === 'trump') {
+
+      out = parodyTone(
+        input,
+        1.09,
+        4600,
+        0.45
+      );
+    }
+
+    /* Vladimir Putin parody */
+
+    if (style === 'putin') {
+
+      out = parodyTone(
+        input,
+        0.83,
+        3000,
+        -0.12
+      );
+    }
+
+    /* Robot */
 
     if (style === 'robot') {
 
       for (let i = 0; i < out.length; i++) {
+
         out[i] *= 0.55 +
           0.45 * Math.sin(
             2 * Math.PI * 75 * i / RATE
@@ -151,16 +255,22 @@
       }
     }
 
+    /* Radio */
+
     if (style === 'radio') {
 
       let low = 0;
       let high = 0;
 
       const a =
-        1 - Math.exp(-2 * Math.PI * 350 / RATE);
+        1 - Math.exp(
+          -2 * Math.PI * 350 / RATE
+        );
 
       const b =
-        1 - Math.exp(-2 * Math.PI * 3000 / RATE);
+        1 - Math.exp(
+          -2 * Math.PI * 3000 / RATE
+        );
 
       for (let i = 0; i < out.length; i++) {
 
@@ -168,25 +278,35 @@
 
         high += b * (out[i] - low - high);
 
-        out[i] = Math.tanh(high * 2.5) * 0.8;
+        out[i] =
+          Math.tanh(high * 2.5) * 0.8;
       }
     }
+
+    /* Prevent excessive audio peaks */
 
     let peak = 0;
 
     for (const x of out) {
-      peak = Math.max(peak, Math.abs(x));
+
+      peak = Math.max(
+        peak,
+        Math.abs(x)
+      );
     }
 
     if (peak > 0.95) {
 
       for (let i = 0; i < out.length; i++) {
+
         out[i] *= 0.95 / peak;
       }
     }
 
     return out;
   }
+
+  /* Convert processed audio to WAV */
 
   function wave(samples) {
 
@@ -199,23 +319,38 @@
     const str = (p, s) => {
 
       for (let i = 0; i < s.length; i++) {
-        v.setUint8(p + i, s.charCodeAt(i));
+
+        v.setUint8(
+          p + i,
+          s.charCodeAt(i)
+        );
       }
     };
 
     str(0, 'RIFF');
 
-    v.setUint32(4, buf.byteLength - 8, true);
+    v.setUint32(
+      4,
+      buf.byteLength - 8,
+      true
+    );
 
     str(8, 'WAVE');
+
     str(12, 'fmt ');
 
     v.setUint32(16, 16, true);
+
     v.setUint16(20, 1, true);
+
     v.setUint16(22, 1, true);
+
     v.setUint32(24, RATE, true);
+
     v.setUint32(28, RATE * 2, true);
+
     v.setUint16(32, 2, true);
+
     v.setUint16(34, 16, true);
 
     str(36, 'data');
@@ -242,13 +377,18 @@
 
     return new Blob(
       [buf],
-      { type: 'audio/wav' }
+      {
+        type: 'audio/wav'
+      }
     );
   }
 
   async function applyEffect(blob, style) {
 
-    if (style === 'original') return blob;
+    if (style === 'original') {
+
+      return blob;
+    }
 
     const Offline =
       window.OfflineAudioContext ||
@@ -257,12 +397,16 @@
     if (!Offline) {
 
       throw Error(
-        'Voice effects are unavailable here. ' +
-        'Choose Original voice or use another browser.'
+        'Voice effects are unavailable in this browser. ' +
+        'Choose Original voice or try another browser.'
       );
     }
 
-    const ctx = new Offline(1, 1, RATE);
+    const ctx = new Offline(
+      1,
+      1,
+      RATE
+    );
 
     const decoded = await ctx.decodeAudioData(
       await blob.arrayBuffer()
@@ -272,6 +416,7 @@
       !Number.isFinite(decoded.duration) ||
       decoded.duration > 12
     ) {
+
       throw Error(
         'Choose a recording under 12 seconds.'
       );
@@ -281,7 +426,11 @@
       decoded.duration * RATE
     );
 
-    if (n < 1 || 44 + n * 2 > LIMIT) {
+    if (
+      n < 1 ||
+      44 + n * 2 > LIMIT
+    ) {
+
       throw Error(
         'Recording is empty or too large.'
       );
@@ -303,17 +452,23 @@
           i * decoded.sampleRate / RATE;
 
         const j = Math.floor(p);
+
         const f = p - j;
 
         samples[i] += (
+
           (data[j] || 0) * (1 - f) +
+
           (data[j + 1] || 0) * f
+
         ) / decoded.numberOfChannels;
       }
     }
 
     return wave(
+
       effectSamples(samples, style)
+
     );
   }
 
@@ -332,16 +487,23 @@
     return;
   }
 
+  /* Voice recording interface */
+
   window.mountVoiceRecorder = (
+
     host,
+
     {
       maxSeconds = () => 8,
       onChange = () => {}
     } = {}
+
   ) => {
 
     host.innerHTML = `
+
       <label>
+
         Voice source
 
         <select data-vr-mode>
@@ -355,11 +517,17 @@
           </option>
 
         </select>
+
       </label>
 
       <div data-vr-controls hidden>
 
-        <div style="display:flex;flex-wrap:wrap;gap:8px">
+        <div style="
+          display:flex;
+          flex-wrap:wrap;
+          gap:8px;
+          margin-bottom:12px;
+        ">
 
           <button type="button" data-vr-start>
             ● Record my voice
@@ -389,23 +557,28 @@
 
         <label>
 
-          Funny voice effect
+          Choose your funny voice
 
           <select data-vr-effect>
 
             ${Object.entries(effects)
               .map(([id, label]) =>
+
                 '<option value="' + id + '">' +
-                label + '</option>'
-              )
-              .join('')}
+                label +
+                '</option>'
+
+              ).join('')}
 
           </select>
 
         </label>
 
-        <button type="button" data-vr-play>
-          Preview selected voice
+        <button
+          type="button"
+          data-vr-play
+        >
+          ▶ Preview selected voice
         </button>
 
         <audio
@@ -413,7 +586,7 @@
           controls
           preload="metadata"
           hidden
-          style="width:100%"
+          style="width:100%;margin-top:12px"
         ></audio>
 
         <p
@@ -423,20 +596,31 @@
         ></p>
 
         <small>
-          Record one line, choose any funny voice
-          and preview it. Switch effects without
-          recording again. The selected voice is
-          used in the video. Effects run on your
-          device without AI credits. Final volume
-          is normalized. Recordings remain in this
-          tab until saved in a rendered video.
+
+          Record once and try different voices.
+
+          The selected voice will be used in
+          your generated video.
+
+          Presidential voices are fictional
+          parody pitch and tone effects,
+          not the real individuals' voices.
+
+          Voice changing uses no AI credits.
+
+          Recordings remain temporary until
+          saved in a rendered video.
+
         </small>
 
       </div>
+
     `;
 
     const q = n =>
-      host.querySelector('[data-vr-' + n + ']');
+      host.querySelector(
+        '[data-vr-' + n + ']'
+      );
 
     const player = q('player');
 
@@ -455,48 +639,65 @@
     let effectEpoch = 0;
 
     const status = s => {
+
       q('status').textContent = s;
     };
 
     const recorded = () =>
+
       q('mode').value === 'recorded';
 
     const recording = () =>
+
       pending || !!rec || processing;
 
     function refresh(disabled = locked) {
 
       locked = disabled;
 
-      q('controls').hidden = !recorded();
+      q('controls').hidden =
+        !recorded();
 
       q('mode').disabled =
         locked || recording();
 
       q('start').disabled =
+
         locked ||
+
         recording() ||
+
         (
           active !== null &&
           active !== controller
         );
 
       q('stop').disabled =
-        !rec || rec.state !== 'recording';
+
+        !rec ||
+        rec.state !== 'recording';
 
       q('delete').disabled =
-        locked || recording() || !blob;
+
+        locked ||
+        recording() ||
+        !blob;
 
       q('file').disabled =
-        locked || recording();
+
+        locked ||
+        recording();
 
       q('play').disabled =
+
         locked ||
         recording() ||
         !processed;
 
       q('effect').disabled =
-        locked || recording();
+
+        locked ||
+        recording();
     }
 
     function clearPreview() {
@@ -510,10 +711,12 @@
       player.hidden = true;
 
       if (url) {
+
         URL.revokeObjectURL(url);
       }
 
       url = '';
+
       processed = null;
     }
 
@@ -544,7 +747,9 @@
 
       const style = q('effect').value;
 
-      status('Preparing selected voice…');
+      status(
+        'Preparing selected voice…'
+      );
 
       try {
 
@@ -563,11 +768,15 @@
         url = URL.createObjectURL(output);
 
         player.src = url;
+
         player.hidden = false;
 
         status(
+
           effects[style] +
+
           ' ready. Press Preview selected voice.'
+
         );
 
       } catch (e) {
@@ -575,9 +784,13 @@
         if (run === effectEpoch) {
 
           status(
+
             'Voice effect error: ' +
+
             e.message +
+
             ' Select Original voice to retry.'
+
           );
         }
 
@@ -596,11 +809,17 @@
 
     function take(b) {
 
-      if (!b?.size || b.size > LIMIT) {
+      if (
+        !b?.size ||
+        b.size > LIMIT
+      ) {
 
         status(
+
           'Recording is empty or exceeds 600 KB. ' +
-          'Record a shorter line or upload a smaller audio file.'
+
+          'Record a shorter line or upload a smaller file.'
+
         );
 
         return;
@@ -622,15 +841,20 @@
       if (stream) {
 
         stream.getTracks().forEach(
+
           t => t.stop()
+
         );
       }
 
       stream = null;
+
       rec = null;
+
       pending = false;
 
       if (active === controller) {
+
         active = null;
       }
 
@@ -649,12 +873,16 @@
       ) {
 
         try {
+
           rec.stop();
+
         } catch {}
       }
 
       release();
     }
+
+    /* Start microphone recording */
 
     async function start() {
 
@@ -677,13 +905,19 @@
       }
 
       if (
+
         !navigator.mediaDevices?.getUserMedia ||
+
         !window.MediaRecorder
+
       ) {
 
         status(
-          'Microphone recording is unavailable ' +
-          'in this browser. Upload an audio file instead.'
+
+          'Microphone recording is unavailable in this browser. ' +
+
+          'Upload an audio file instead.'
+
         );
 
         return;
@@ -701,14 +935,20 @@
 
       onChange();
 
-      status('Allow microphone access…');
+      status(
+        'Allow microphone access…'
+      );
 
       try {
 
         const s =
+
           await navigator.mediaDevices.getUserMedia({
+
             audio: true,
+
             video: false
+
           });
 
         if (
@@ -729,12 +969,17 @@
         const mime = [
 
           'audio/webm;codecs=opus',
+
           'audio/mp4',
+
           'audio/ogg;codecs=opus',
+
           'audio/webm'
 
-        ].find(t =>
-          MediaRecorder.isTypeSupported(t)
+        ].find(
+
+          t => MediaRecorder.isTypeSupported(t)
+
         );
 
         rec = new MediaRecorder(s, {
@@ -742,6 +987,7 @@
           ...(mime ? { mimeType: mime } : {}),
 
           audioBitsPerSecond: 64000
+
         });
 
         const chunks = [];
@@ -749,6 +995,7 @@
         rec.ondataavailable = e => {
 
           if (e.data.size) {
+
             chunks.push(e.data);
           }
         };
@@ -758,8 +1005,11 @@
           if (epoch === run) {
 
             status(
+
               'Microphone recording failed. ' +
+
               'Try again or upload audio.'
+
             );
 
             cancel();
@@ -776,9 +1026,13 @@
           const b = new Blob(chunks, {
 
             type:
+
               rec.mimeType ||
+
               chunks[0]?.type ||
+
               'audio/webm'
+
           });
 
           release();
@@ -793,14 +1047,21 @@
         started = performance.now();
 
         const maximum = Math.max(
+
           1,
+
           Number(maxSeconds()) || 8
+
         );
 
         status(
+
           'Recording… 0.0 / ' +
+
           maximum.toFixed(1) +
+
           ' sec'
+
         );
 
         timer = setInterval(() => {
@@ -811,21 +1072,31 @@
           ) return;
 
           const elapsed =
-            (performance.now() - started) /
-            1000;
+
+            (
+              performance.now() - started
+            ) / 1000;
 
           status(
 
             'Recording… ' +
+
             elapsed.toFixed(1) +
+
             ' / ' +
+
             maximum.toFixed(1) +
+
             ' sec'
+
           );
 
           if (
+
             elapsed >= maximum &&
+
             rec.state === 'recording'
+
           ) {
 
             rec.stop();
@@ -844,11 +1115,14 @@
           release();
 
           status(
+
             'Could not record: ' +
+
             (
               e.message ||
               'Microphone access denied'
             )
+
           );
         }
       }
@@ -872,6 +1146,8 @@
 
       onChange();
     }
+
+    /* Connect to existing Film Director */
 
     const controller = {
 
@@ -897,21 +1173,27 @@
       async payload() {
 
         if (!recorded()) {
+
           return undefined;
         }
 
         if (recording()) {
 
           throw Error(
+
             'Stop recording before continuing.'
+
           );
         }
 
         if (!processed) {
 
           throw Error(
+
             'Record or upload audio and preview ' +
+
             'the selected voice first.'
+
           );
         }
 
@@ -922,21 +1204,28 @@
           reader.onerror = () => {
 
             reject(
+
               Error('Could not read audio.')
+
             );
           };
 
           reader.onload = () => {
 
             resolve(
+
               String(reader.result).split(',')[1]
+
             );
           };
 
           reader.readAsDataURL(processed);
+
         });
       }
     };
+
+    /* Button events */
 
     q('mode').onchange = () => {
 
@@ -963,7 +1252,9 @@
 
       q('file').value = '';
 
-      status('Recording deleted.');
+      status(
+        'Recording deleted.'
+      );
 
       refresh();
 
@@ -974,7 +1265,9 @@
 
       if (q('file').files[0]) {
 
-        take(q('file').files[0]);
+        take(
+          q('file').files[0]
+        );
       }
     };
 
@@ -988,14 +1281,19 @@
       if (processed) {
 
         try {
+
           player.currentTime = 0;
+
         } catch {}
 
         player.play().catch(e => {
 
           status(
+
             'Playback unavailable: ' +
+
             e.message
+
           );
         });
       }
@@ -1004,8 +1302,11 @@
     player.onerror = () => {
 
       status(
+
         'This browser cannot play this audio. ' +
-        'Try recording in the browser or upload MP3/M4A.'
+
+        'Try recording again or upload MP3/M4A.'
+
       );
     };
 
